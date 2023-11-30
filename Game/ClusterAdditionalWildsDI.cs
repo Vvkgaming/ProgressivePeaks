@@ -16,14 +16,14 @@ namespace MathSim23
         {
             get
             {
-                return 5;
+                return 7;
             }
         }
         public override int REEL_HEIGHT
         {
             get
             {
-                return 5;
+                return 7;
             }
         }
         public override int BET
@@ -49,5 +49,14 @@ namespace MathSim23
                 return new string[] { "Bonus", "FG", "WD", "H1", "H2", "H3", "H4","H5", "L1", "L2", "L3", "L4", "L5" };
             }
         }
+
+        public override string[] REELSETS_POSTFIX
+        {
+            get
+            {
+                return new string[] { "BG" };
+            }
+        }
+
     }
 }

@@ -170,7 +170,7 @@ namespace MathSim23
         {
             get
             {
-                return 5000;
+                return 50000;
             }
         }
 
