@@ -49,6 +49,9 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Game\ClusterAdditionalWilds.cs" />
+    <Compile Include="Game\ClusterAdditionalWildsDI.cs" />
+    <Compile Include="Game\ClusterAdditionalWildsRandomLogs.cs" />
     <Compile Include="Servers\ClusterServer.cs" />
     <Compile Include="Constants.cs" />
     <Compile Include="CustomServer.cs" />
@@ -81,7 +84,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="App.config" />
-    <None Include="CustomMathSheetV1.xlsx" />
+    <None Include="ClusterAdditionalWilds_V1.0.xlsx" />
     <None Include="packages.config" />
   </ItemGroup>
   <ItemGroup>
