@@ -4,17 +4,67 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Excel = Microsoft.Office.Interop.Excel;
-
 namespace MathSim23
 {
+    public struct WildsData
+    {
+        public List<int> wildCountValues;
+        public List<List<int>> wildWeights;//Normal for regular spin 
+        public List<List<int>> tumbleWildsWeights;
+    }
     public class ClusterAdditionalWilds : TumblingClusterServer
     {
         private ClusterAdditionalWildsDI dep;
+        protected WildsData wdData;
+        protected List<List<List<int>>> reelSetsWOWDSCsList = null;
+
         public ClusterAdditionalWilds(ClusterAdditionalWildsDI dep) : base(dep)
         {
             this.dep = dep;
         }
+        public override void ParseXLSX()
+        {
+            Excel.Application xlApp = (Excel.Application)System.Runtime.InteropServices.Marshal.GetActiveObject("Excel.Application");
+            Excel._Workbook xlFile = null;
+            xlFile = xlApp.Workbooks[dep.XLFILENAME];
+            xlApp.Calculation = Excel.XlCalculation.xlCalculationManual;
+            xlFile.Activate();
+            Excel.Range range;
+            object[,] values;
+            range = xlApp.get_Range("NormalWildWeights");
+            values = (object[,])range.Value2;
+            wdData = new WildsData();
+            wdData.tumbleWildsWeights = new List<List<int>>();
+            wdData.wildWeights = new List<List<int>>();
+            wdData.wildCountValues = new List<int>();
+            for (int kk = 0; kk < values.GetLength(1); kk++)
+            {
+                wdData.wildWeights.Add(new List<int>());
+                for (int p = 0; p < values.GetLength(0); p++)
+                {
+                    wdData.wildWeights[wdData.wildWeights.Count - 1].Add(Convert.ToInt32(values[(1 + p), kk + 1]));
+                }
+            }
 
+            range = xlApp.get_Range("TumbleWildsWeights");
+            values = (object[,])range.Value2;
+            for (int kk = 0; kk < values.GetLength(1); kk++)
+            {
+                wdData.tumbleWildsWeights.Add(new List<int>());
+                for (int p = 0; p < values.GetLength(0); p++)
+                {
+                    wdData.tumbleWildsWeights[wdData.tumbleWildsWeights.Count - 1].Add(Convert.ToInt32(values[(1 + p), kk + 1]));
+                }
+            }
+
+            range = xlApp.get_Range("WildCountsWeights");
+            values = (object[,])range.Value2;
+            for (int j = 0; j < values.GetLength(0); j++)
+                wdData.wildCountValues.Add(Convert.ToInt32(values[j + 1, 1]));
+            base.ParseXLSX();
+
+
+        }
         protected override void AddReelWiseStats(StreamWriter outFile, bool onTerminal, long sampleSize)
         {
 
@@ -44,19 +94,29 @@ namespace MathSim23
         {
             Excel.Range range;
             object[,] values;
+            reelSetsWOWDSCsList = new List<List<List<int>>>();
             //Parsing Reel Set here all
             for (int p = 0; p < dep.REELSETS_POSTFIX.Length; p++)
             {
                 reelSetsList.Add(new List<List<int>>());
                 reelStats.Add(new ReelWiseStats(dep.REELSETS_POSTFIX[p]));
+                reelSetsWOWDSCsList.Add(new List<List<int>>());
                 range = xlApp.get_Range("Reel_" + dep.REELSETS_POSTFIX[p]);
                 values = (object[,])range.Value2;
                 for (int i = 0; i < values.GetLength(1); i++)
                 {
                     reelSetsList[p].Add(new List<int>());
+                    reelSetsWOWDSCsList[p].Add(new List<int>());
                     for (int j = 0; j < values.GetLength(0); j++)
                     {
-                        reelSetsList[p][i].Add(Convert.ToInt32(values[(j + 1), i + 1]));
+                        int temp = Convert.ToInt32(values[(j + 1), i + 1]);
+                        if (j > 1)
+                        {
+                            reelSetsWOWDSCsList[p][i].Add(temp);
+                        }
+                        else
+                            reelSetsWOWDSCsList[p][i].Add(0);
+                        reelSetsList[p][i].Add(temp);
                     }
                 }
             }
@@ -64,7 +124,7 @@ namespace MathSim23
 
         protected override void InitializeTumbler()
         {
-            tumbler = new CAW_Tumbler(this.numberOfReels, this.slotHeight, this.EMPTY_ID, new List<string>(), this, this.dep);
+            tumbler = new CAW_Tumbler(this.numberOfReels, this.slotHeight, this.EMPTY_ID, new List<string>(), this, this.dep, wdData);
         }
         public override void CalculateSpinResponse()
         {
@@ -93,7 +153,7 @@ namespace MathSim23
             ChangeReelSet(0);
             if (randomLogRequired)
                 dep.PUSH_REEL_SETS(new WeightLog(currentReelSet, 0));//0 means no weight
-           // GenerateStopPositions();
+                                                                     // GenerateStopPositions();
             screenSymbols = ComputeScreenSymbols(currentReelSymbols);
             //if (randomLogRequired)
             //    dep.ADD_DETAILS(screenSymbols, IsFreeSpins());
@@ -114,18 +174,8 @@ namespace MathSim23
             totalWinWoCap = 0;
             totalWin = tumbler.GetWins(tumbles);
             totalWinWoCap = totalWin;
-            reelStats[currentReelSet].AddReelData(totalWin,tumbler.totalScatterCount);//, scattersOnScreen
+            reelStats[currentReelSet].AddReelData(totalWin, tumbler.totalScatterCount);//, scattersOnScreen
             int scattersOnScreen = 0;
-            //for (int i = 0; i < slotHeight; i++)
-            //{
-            //    for (int j = 0; j < numberOfReels; j++)
-            //    {
-            //        if (screenSymbols[j][i] == 1)
-            //            scattersOnScreen++;
-            //    }
-            //}
-            //TODO total scatters during spin need to calculate in Tumbler
-            //ComputeScatterWins(scattersOnScreen);
             singleSpinWin_WoCap += totalWin;
             CapLimit();
             if (IsFreeSpins())
@@ -144,11 +194,11 @@ namespace MathSim23
                 basePayhits.PushPay(totalWin, 1);
                 basePayWoCaphits.PushPay(totalWinWoCap, 1);
             }
-            if (scattersOnScreen > 2)
-                if (!IsFreeSpins())
-                    InitFreeSpins(scattersOnScreen);
-                else
-                    AwardAdditionalFreeSpins(scattersOnScreen);
+            //if (scattersOnScreen > 2)
+            //    if (!IsFreeSpins())
+            //        InitFreeSpins(scattersOnScreen);
+            //    else
+            //        AwardAdditionalFreeSpins(scattersOnScreen);
 
             if (IsFreeSpins() || initFS)
             {
@@ -257,17 +307,20 @@ namespace MathSim23
         {
             WeightLog log;
             List<List<int>> computedScreenSymbols = new List<List<int>>();
+            bool isWildDone = false;
+            int wdScCount = 0;
             for (int i = 0; i < screenSymbols.Count; i++)
             {
                 computedScreenSymbols.Add(new List<int>());
                 for (int j = 0; j < screenSymbols[i].Count; j++)
                 {
-                    int currentIdx = GenerateWeightedRandomNumber(null, reelSymbolsList[i],out log);
-                    if(currentIdx>9)
+                    int currentIdx = GenerateWeightedRandomNumber(null, isWildDone ? reelSetsWOWDSCsList[currentReelSet][i] :reelSymbolsList[i], out log);
+                    if (currentIdx < 2)
                     {
-                        Console.WriteLine("Brekaa");
+                        wdScCount++;
+                        isWildDone = wdScCount == numberOfReels;
                     }
-                    computedScreenSymbols[i].Add(currentIdx+1);
+                    computedScreenSymbols[i].Add(currentIdx + 1);
                 }
             }
 

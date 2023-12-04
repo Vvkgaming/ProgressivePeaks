@@ -1,5 +1,6 @@
 ﻿
 
+using System;
 using System.Collections.Generic;
 using System.Security.Cryptography;
 
@@ -7,7 +8,8 @@ namespace MathSim23
 {
     public class CAW_Tumbler : Tumbler
     {
-        public CAW_Tumbler(int numberOfReels, int slotHeight, int emptyId, List<string> symbolsNames, CustomServer server, CustomServerDI dep) : base(numberOfReels, slotHeight, emptyId, symbolsNames, server,dep)
+        protected WildsData cawData;
+        public CAW_Tumbler(int numberOfReels, int slotHeight, int emptyId, List<string> symbolsNames, CustomServer server, CustomServerDI dep, WildsData cawData) : base(numberOfReels, slotHeight, emptyId, symbolsNames, server, dep)
         {
             this.numberOfReels = numberOfReels;
             this.slotHeight = slotHeight;
@@ -15,6 +17,7 @@ namespace MathSim23
             this.server = server;
             this.symbolsNames = symbolsNames;
             this.dep = dep;
+            this.cawData = cawData;
         }
 
         public override List<TumbleInfo> Do(bool simulationMode, List<List<int>> reelSet, bool isFreeSpins, int gameType)
@@ -42,13 +45,15 @@ namespace MathSim23
 
             bool tumble = true;
             TumbleInfo tumbleInfo = null;
-
+            int tumbleNo = 0;
             PrintScreen("LANDED:", server.screenSymbols, simulationMode);
 
             while (tumble)
             {
                 if (server.randomLogRequired)
                     dep.ADD_DETAILS(server.screenSymbols, server.IsFreeSpins());
+                //TODO Push Random Wilds Here
+               PutAdditionalWilds(tumbleNo);
                 List<WinLineInfo> lines = server.ComputeScreenClusterWins();
                 server.screenSymbols = RemoveWinningSymbols(server.screenSymbols, lines);
                 tumbleInfo = Tumble(simulationMode, reelSet, isFreeSpins, gameType);
@@ -59,6 +64,7 @@ namespace MathSim23
                 tumble = tumbleInfo.wins > 0;
                 if (tumble)
                     tumbles.Add(tumbleInfo);
+                tumbleNo++;
                 if (server.randomLogRequired)
                 {
                     dep.PUSH_CURRENT_WIN(tumbleInfo.wins);
@@ -66,6 +72,47 @@ namespace MathSim23
                 }
             }
             return tumbles;
+        }
+
+        protected void PutAdditionalWilds(int tumbleNumber)
+        {
+            if (tumbleNumber > 4)
+                tumbleNumber = 4;//To Adjust according to Weight Table
+            WeightLog log;
+            int wildCount = server.GenerateWeightedRandomNumber(cawData.wildCountValues, tumbleNumber > 0 ? cawData.tumbleWildsWeights[tumbleNumber - 1] : cawData.wildWeights[server.currentReelSet], out log);
+            if (wildCount == 0)
+                return;
+            int totalSymbols = slotHeight * numberOfReels;
+            // using positions without regular wilds/Scatters positions so that they didnot get overlap by additional Wilds
+            List<int> possiblePositions = new List<int>();
+            int newPos = 0;
+            for (int i = 0; i < totalSymbols; i++)
+            {
+                int reel = i % numberOfReels;
+                int row = i / numberOfReels;
+                if (!(server.screenSymbols[reel][row] == 1 || server.screenSymbols[reel][row] == 2))
+                {
+                    possiblePositions.Add(i);
+                    newPos++;
+                }
+            }
+
+            for (int i = 0; i < wildCount; i++)
+            {
+                try
+                {
+                    int index = server.rnd.Next(0, possiblePositions.Count);
+                    int pos = possiblePositions[index];
+                    int reel = pos % numberOfReels;
+                    int row = pos / numberOfReels;
+                    server.screenSymbols[reel][row] = 2;
+                    possiblePositions.RemoveAt(index);
+                }
+                catch(Exception e)
+                {
+                    Console.WriteLine("Possible Wild Position not found");
+                }
+            }
         }
     }
 }

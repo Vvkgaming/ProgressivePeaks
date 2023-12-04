@@ -39,7 +39,7 @@ namespace MathSim23
         {
             this.dep = dep;
         }
-        protected Random rnd = new MersenneTwister();
+        public Random rnd = new MersenneTwister();
         protected LongRandom lRnd = new LongRandom();
         protected double totalWagers = 0;
         protected double totalWins = 0;
@@ -67,7 +67,7 @@ namespace MathSim23
         protected double windowWiseWildMultiplier = 1;
 
         protected List<List<List<int>>> reelSetsList = null;
-        protected int currentReelSet = 0;
+        public int currentReelSet = 0;
 
         //free spins parameters
         protected bool initFS = false;
