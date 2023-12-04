@@ -55,7 +55,7 @@ namespace MathSim23
             this.server = server;
         }
 
-        public List<TumbleInfo> Do(bool simulationMode, List<List<int>> reelSet, bool isFreeSpins, int gameType)
+        public virtual List<TumbleInfo> Do(bool simulationMode, List<List<int>> reelSet, bool isFreeSpins, int gameType)
         {
             List<TumbleInfo> tumbles = new List<TumbleInfo>();
 
@@ -122,7 +122,7 @@ namespace MathSim23
             return count;
         }
 
-        protected TumbleInfo Tumble(bool simulationMode, List<List<int>> reelSet, bool isFreeSpins, int gameType)
+        protected virtual TumbleInfo Tumble(bool simulationMode, List<List<int>> reelSet, bool isFreeSpins, int gameType)
         {
             TumbleInfo tumbleInfo = new TumbleInfo();
 
@@ -151,7 +151,7 @@ namespace MathSim23
             return tumbleInfo;
         }
 
-        protected List<List<MoveInfo>> CreateEmptyMovements()
+        protected virtual List<List<MoveInfo>> CreateEmptyMovements()
         {
             List<List<MoveInfo>> movements = new List<List<MoveInfo>>();
 
@@ -166,7 +166,7 @@ namespace MathSim23
             return movements;
         }
 
-        protected List<List<MoveInfo>> DropSymbolsInBoard(List<List<int>> symbols)
+        protected virtual List<List<MoveInfo>> DropSymbolsInBoard(List<List<int>> symbols)
         {
             List<List<MoveInfo>> movements = CreateEmptyMovements();
 
@@ -208,7 +208,7 @@ namespace MathSim23
             return movements;
         }
 
-        protected List<List<MoveInfo>> DropFreshSymbolsInBoard(List<List<int>> symbols)
+        protected virtual List<List<MoveInfo>> DropFreshSymbolsInBoard(List<List<int>> symbols)
         {
             List<List<MoveInfo>> movements = CreateEmptyMovements();
 
@@ -246,7 +246,7 @@ namespace MathSim23
             return movements;
         }
 
-        protected List<List<int>> SettleSymbols(List<List<int>> symbols, List<List<MoveInfo>> movements)
+        protected virtual List<List<int>> SettleSymbols(List<List<int>> symbols, List<List<MoveInfo>> movements)
         {
             List<List<int>> screen = new List<List<int>>();
 
@@ -298,7 +298,7 @@ namespace MathSim23
             return screen;
         }
 
-        protected List<List<int>> RemoveWinningSymbols(List<List<int>> screenSymbols, List<WinLineInfo> lines)
+        protected virtual List<List<int>> RemoveWinningSymbols(List<List<int>> screenSymbols, List<WinLineInfo> lines)
         {
             List<List<int>> screen = Copysymbols(screenSymbols);
 
@@ -317,7 +317,7 @@ namespace MathSim23
             return screen;
         }
 
-        protected List<List<int>> RemoveSymbols(List<List<int>> screenSymbols, List<int> symbols)
+        protected virtual List<List<int>> RemoveSymbols(List<List<int>> screenSymbols, List<int> symbols)
         {
             List<List<int>> screen = Copysymbols(screenSymbols);
 
@@ -348,7 +348,7 @@ namespace MathSim23
             return screen;
         }
 
-        protected List<List<int>> ComputeTumbleScreenSymbols(List<List<int>> symbols, int[] stopPositions, List<List<int>> reelSet)
+        protected virtual List<List<int>> ComputeTumbleScreenSymbols(List<List<int>> symbols, int[] stopPositions, List<List<int>> reelSet)
         {
             List<int> emptySpaces = new List<int>();
 
@@ -391,7 +391,7 @@ namespace MathSim23
             return screen;
         }
 
-        protected List<List<int>> MergeTumbleSymbols(List<List<int>> symbols, List<List<int>> into)
+        protected virtual List<List<int>> MergeTumbleSymbols(List<List<int>> symbols, List<List<int>> into)
         {
             for (int reel = 0; reel < symbols.Count; reel++)
             {

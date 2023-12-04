@@ -2,7 +2,7 @@
 
 namespace MathSim23
 {
-    public class ClusterAdditionalWilds : ClusterServer
+    public class ClusterAdditionalWilds : TumblingClusterServer
     {
         private ClusterAdditionalWildsDI dep;
         public ClusterAdditionalWilds(ClusterAdditionalWildsDI dep) : base(dep)
@@ -26,7 +26,6 @@ namespace MathSim23
             {
                 totalNumberOfSpinsSIMULATEDinBasegame++;
             }
-
             if (!IsFreeSpins())
             {
                 totalWagers += bet * (isBuyFeatureOn ? buyFeatureBetMultiplier : 1);
@@ -47,23 +46,37 @@ namespace MathSim23
             screenSymbols = ComputeScreenSymbols(currentReelSymbols);
             if (randomLogRequired)
                 dep.ADD_DETAILS(screenSymbols, IsFreeSpins());
+            tumbles = tumbler.Do(true, reelSetsList[currentReelSet], IsFreeSpins(), 1);
+            if (tumbles.Count > 0)
+            {
+                if (IsFreeSpins())
+                {
+                    freeTumblingTriggerCount++;
+                    freeTumblingCount += tumbles.Count;
+                }
+                else
+                {
+                    baseTumblingTriggerCount++;
+                    baseTumblingCount += tumbles.Count;
+                }
+            }
             totalWinWoCap = 0;
-            ComputeWins();
+            totalWin = tumbler.GetWins(tumbles);
             totalWinWoCap = totalWin;
             reelStats[currentReelSet].AddReelData(totalWin);
             int scattersOnScreen = 0;
-            for (int i = 0; i < slotHeight; i++)
-            {
-                for (int j = 0; j < numberOfReels; j++)
-                {
-                    if (screenSymbols[j][i] == 1)
-                        scattersOnScreen++;
-                }
-            }
-            //   ComputeScatterWins(scattersOnScreen);       
+            //for (int i = 0; i < slotHeight; i++)
+            //{
+            //    for (int j = 0; j < numberOfReels; j++)
+            //    {
+            //        if (screenSymbols[j][i] == 1)
+            //            scattersOnScreen++;
+            //    }
+            //}
+            //TODO total scatters during spin need to calculate in Tumbler
+            //ComputeScatterWins(scattersOnScreen);
             singleSpinWin_WoCap += totalWin;
             CapLimit();
-
             if (IsFreeSpins())
             {
                 singleFSWins += totalWin;
@@ -80,11 +93,11 @@ namespace MathSim23
                 basePayhits.PushPay(totalWin, 1);
                 basePayWoCaphits.PushPay(totalWinWoCap, 1);
             }
-            //if (scattersOnScreen > 2)
-            //    if (!IsFreeSpins())
-            //        InitFreeSpins(scattersOnScreen);
-            //    else
-            //        AwardAdditionalFreeSpins(scattersOnScreen);
+            if (scattersOnScreen > 2)
+                if (!IsFreeSpins())
+                    InitFreeSpins(scattersOnScreen);
+                else
+                    AwardAdditionalFreeSpins(scattersOnScreen);
 
             if (IsFreeSpins() || initFS)
             {
@@ -172,7 +185,6 @@ namespace MathSim23
                 totalfsSpins += maxFreeSpins;
                 ResetFreeSpins();
             }
-
             if (!IsFreeSpins())//Means free spins also lasted
             {
                 if (singleSpinWin_WoCap >= (1000 * bet))
@@ -187,6 +199,7 @@ namespace MathSim23
                 dep.PUSH_CURRENT_WIN(totalWin);
                 dep.ON_NEW_ROUND();
             }
+
         }
     }
 }

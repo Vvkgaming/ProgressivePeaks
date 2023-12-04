@@ -49,6 +49,7 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Game\CAW_Tumbler.cs" />
     <Compile Include="Game\ClusterAdditionalWilds.cs" />
     <Compile Include="Game\ClusterAdditionalWildsDI.cs" />
     <Compile Include="Game\ClusterAdditionalWildsRandomLogs.cs" />
@@ -68,6 +69,7 @@
     <Compile Include="RandomLogVerify\RLog_Manager.cs" />
     <Compile Include="Servers\ScatterPaysServer.cs" />
     <Compile Include="Servers\SplittingSymbolsServer.cs" />
+    <Compile Include="Servers\TumblingClusterServer.cs" />
     <Compile Include="Stats\CumulativeBalanceStats.cs" />
     <Compile Include="Stats\PayHitsStats.cs" />
     <Compile Include="Stats\ReelWiseStats.cs" />

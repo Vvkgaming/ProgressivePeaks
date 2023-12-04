@@ -16,14 +16,14 @@ namespace MathSim23
         {
             get
             {
-                return 7;
+                return 6;
             }
         }
         public override int REEL_HEIGHT
         {
             get
             {
-                return 7;
+                return 6;
             }
         }
         public override int BET
