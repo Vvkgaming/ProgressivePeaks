@@ -39,20 +39,23 @@ namespace MathSim23
 
     public class Tumbler
     {
-        protected List<string> symbolsNames = new List<string>() { "BS", "F1", "W", "S1", "S2", "S3", "S4", "S5", "S6", "S7", "Q", "J", "12", "13", "14", "15", "16", "PL", "WM", "GP", "BN" };
+        protected List<string> symbolsNames = new List<string>() { };
         protected int EMTPY_ID = -1;
         protected int numberOfReels = 0;
         protected int slotHeight = 0;
         protected CustomServer server = null;
         public int totalScatterCount = 0;
         public int scNew = 0;
+        protected CustomServerDI dep;
 
-        public Tumbler(int numberOfReels, int slotHeight, int emptyId, List<string> symbolsNames, CustomServer server)
+        public Tumbler(int numberOfReels, int slotHeight, int emptyId, List<string> symbolsNames, CustomServer server,CustomServerDI dep)
         {
             this.numberOfReels = numberOfReels;
             this.slotHeight = slotHeight;
             this.EMTPY_ID = emptyId;
             this.server = server;
+            this.symbolsNames = symbolsNames;
+            this.dep = dep;
         }
 
         public virtual List<TumbleInfo> Do(bool simulationMode, List<List<int>> reelSet, bool isFreeSpins, int gameType)
@@ -85,6 +88,8 @@ namespace MathSim23
 
             while (tumble)
             {
+                if (server.randomLogRequired)
+                    dep.ADD_DETAILS(server.screenSymbols, server.IsFreeSpins());
                 List<WinLineInfo> lines = server.ComputeAnyWaysWins();
                 server.screenSymbols = RemoveWinningSymbols(server.screenSymbols, lines);
                 tumbleInfo = Tumble(simulationMode, reelSet, isFreeSpins, gameType);

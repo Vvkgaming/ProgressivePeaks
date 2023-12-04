@@ -140,7 +140,7 @@ namespace MathSim23
         double[,] DeviationTables;
 
         /*Random Log Vriable*/
-        protected bool randomLogRequired = false;
+        public bool randomLogRequired = false;
 
         /*Bank Roll Variables*/
         protected long BankRoll_SessionCost = 0; //100 * (int)TotalBet[SimBetLevel];
@@ -219,7 +219,7 @@ namespace MathSim23
             xlApp.Calculation = Excel.XlCalculation.xlCalculationManual;
             xlFile.Activate();
             Excel.Range range;
-            object[,] values;
+            //object[,] values;
             ParseReelSets(xlApp);
             capLimit = dep.CAP_LIMIT;
             range = xlApp.get_Range(dep.PAYTABLE_KEY);

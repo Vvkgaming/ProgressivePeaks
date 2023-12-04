@@ -26,7 +26,12 @@ namespace MathSim23
         public override void ParseXLSX()
         {
             base.ParseXLSX();
-            tumbler = new Tumbler(this.numberOfReels, this.slotHeight, this.EMPTY_ID, new List<string>(), this);
+            InitializeTumbler();
+        }
+
+        protected virtual void InitializeTumbler()
+        {
+            tumbler = new Tumbler(this.numberOfReels, this.slotHeight, this.EMPTY_ID, new List<string>(), this,this.dep);
         }
 
         public override void CalculateSpinResponse()

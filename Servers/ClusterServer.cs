@@ -64,6 +64,7 @@ namespace MathSim23
                     linewin.dominatingSymbol = payingSymbols[i];
                     linewin.Id = id;
                     linewin.Positions = islands[j].ToArray();
+                    linewin.win=finder.payoutData.GetPay(linewin.dominatingSymbol, linewin.Positions.Length, workingLevel);
                     lineWins.Add(linewin);
                     id++;
                 }
@@ -77,8 +78,7 @@ namespace MathSim23
             totalWin = 0;
             for (int screenWinIdx = 0; screenWinIdx < screenWinList.Count; screenWinIdx++)
             {
-                double lineWin = finder.payoutData.GetPay(screenWinList[screenWinIdx].dominatingSymbol, screenWinList[screenWinIdx].Positions.Length, workingLevel);
-                totalWin += lineWin;
+                totalWin += screenWinList[screenWinIdx].win;
             }
         }
     }

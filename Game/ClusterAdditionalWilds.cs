@@ -1,5 +1,7 @@
 ﻿
 
+using System.Collections.Generic;
+
 namespace MathSim23
 {
     public class ClusterAdditionalWilds : TumblingClusterServer
@@ -10,9 +12,26 @@ namespace MathSim23
             this.dep = dep;
         }
 
-        public override void ParseXLSX()
+        protected override void InitializeTumbler()
         {
-            base.ParseXLSX();
+            tumbler = new CAW_Tumbler(this.numberOfReels, this.slotHeight, this.EMPTY_ID, new List<string>(), this,this.dep);
+        }
+
+        protected override void GenerateStopPositions()
+        {
+
+            //TODO Testing going on 
+            stopPositions[0] = 288;
+            stopPositions[1] = 70;
+            stopPositions[2] = 62;
+            stopPositions[3] = 23;
+            stopPositions[4] = 414;
+            stopPositions[5] = 368;
+            for (int i = 0; i < numberOfReels; i++)
+            {
+                if (randomLogRequired)
+                    dep.PUSH_STOP_POSITIONS(!IsFreeSpins(), stopPositions[i], currentReelSymbols[i].Count);
+            }
         }
 
         public override void CalculateSpinResponse()
@@ -44,8 +63,8 @@ namespace MathSim23
                 dep.PUSH_REEL_SETS(new WeightLog(currentReelSet, 0));//0 means no weight
             GenerateStopPositions();
             screenSymbols = ComputeScreenSymbols(currentReelSymbols);
-            if (randomLogRequired)
-                dep.ADD_DETAILS(screenSymbols, IsFreeSpins());
+            //if (randomLogRequired)
+            //    dep.ADD_DETAILS(screenSymbols, IsFreeSpins());
             tumbles = tumbler.Do(true, reelSetsList[currentReelSet], IsFreeSpins(), 1);
             if (tumbles.Count > 0)
             {
@@ -194,11 +213,11 @@ namespace MathSim23
                 if (singleSpinWin_WoCap >= (10000 * bet))
                     hit10000x++;
             }
-            if (randomLogRequired)
-            {
-                dep.PUSH_CURRENT_WIN(totalWin);
-                dep.ON_NEW_ROUND();
-            }
+            //if (randomLogRequired)
+            //{
+            //    dep.PUSH_CURRENT_WIN(totalWin);
+            //    dep.ON_NEW_ROUND();
+            //}
 
         }
     }
