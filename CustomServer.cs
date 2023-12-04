@@ -428,8 +428,8 @@ namespace MathSim23
             freeDistribution.Print(totalfsSpins, totalWagers);
 
         }
-
-        protected void AddReelWiseStats(StreamWriter outFile, bool onTerminal)
+        
+        protected virtual void AddReelWiseStats(StreamWriter outFile, bool onTerminal, long sampleSize)
         {
             for (int i = 0; i < reelStats.Count; i++)
             {
@@ -989,7 +989,7 @@ namespace MathSim23
         /*
          * Method used to select index based on Given weight list
          */
-        protected virtual int GenerateWeightedRandomNumber(List<int> values, List<int> weights, out WeightLog log, int fixedValue = -1)
+        public virtual int GenerateWeightedRandomNumber(List<int> values, List<int> weights, out WeightLog log, int fixedValue = -1)
         {
             long sum = 0;
             int weightSum = 0;

@@ -20,7 +20,7 @@ namespace MathSim23
             StreamWriter outFile = new StreamWriter(dep.TXTFILE + dep.GAME_NAME + ".txt");
             AddBasicStats(outFile, sampleSize);
             outFile.WriteLine();
-            AddReelWiseStats(outFile, true);
+            AddReelWiseStats(outFile, true,sampleSize);
             outFile.WriteLine();
             PrintCapLimits(outFile, sampleSize);
             outFile.WriteLine();

@@ -1,6 +1,9 @@
 ﻿
 
+using System;
 using System.Collections.Generic;
+using System.IO;
+using Excel = Microsoft.Office.Interop.Excel;
 
 namespace MathSim23
 {
@@ -12,28 +15,57 @@ namespace MathSim23
             this.dep = dep;
         }
 
-        protected override void InitializeTumbler()
+        protected override void AddReelWiseStats(StreamWriter outFile, bool onTerminal, long sampleSize)
         {
-            tumbler = new CAW_Tumbler(this.numberOfReels, this.slotHeight, this.EMPTY_ID, new List<string>(), this,this.dep);
+
+            string scatterCounts = "";
+            for (int i = 0; i < reelStats.Count; i++)
+            {
+                scatterCounts += "\n";
+                outFile.WriteLine("Reel {1}   {0:p5}", (reelStats[i].details.wins / totalWagers), reelStats[i].name);
+                for (int p = 0; p < reelStats[i].details.scatterCounts.Count; p++)
+                    scatterCounts += (double)reelStats[i].details.scatterCounts[p] / (sampleSize) + "  ";
+                if (onTerminal)
+                    Console.WriteLine("Reel {1}   {0:p5}", (reelStats[i].details.wins / totalWagers), reelStats[i].name);
+            }
+            outFile.WriteLine("\nFG Counts :" + scatterCounts);
+            if (onTerminal)
+                Console.WriteLine(" FG Counts :" + scatterCounts);
+            outFile.WriteLine();
         }
 
-        protected override void GenerateStopPositions()
+        public override void DebugLogSheet(long sampleSize, string diffs)
         {
+            base.DebugLogSheet(sampleSize, diffs);
+            Console.WriteLine("Avg. Tumbling in BG " + (baseTumblingCount / baseTumblingTriggerCount));
+        }
 
-            //TODO Testing going on 
-            stopPositions[0] = 288;
-            stopPositions[1] = 70;
-            stopPositions[2] = 62;
-            stopPositions[3] = 23;
-            stopPositions[4] = 414;
-            stopPositions[5] = 368;
-            for (int i = 0; i < numberOfReels; i++)
+        protected override void ParseReelSets(Excel.Application xlApp)
+        {
+            Excel.Range range;
+            object[,] values;
+            //Parsing Reel Set here all
+            for (int p = 0; p < dep.REELSETS_POSTFIX.Length; p++)
             {
-                if (randomLogRequired)
-                    dep.PUSH_STOP_POSITIONS(!IsFreeSpins(), stopPositions[i], currentReelSymbols[i].Count);
+                reelSetsList.Add(new List<List<int>>());
+                reelStats.Add(new ReelWiseStats(dep.REELSETS_POSTFIX[p]));
+                range = xlApp.get_Range("Reel_" + dep.REELSETS_POSTFIX[p]);
+                values = (object[,])range.Value2;
+                for (int i = 0; i < values.GetLength(1); i++)
+                {
+                    reelSetsList[p].Add(new List<int>());
+                    for (int j = 0; j < values.GetLength(0); j++)
+                    {
+                        reelSetsList[p][i].Add(Convert.ToInt32(values[(j + 1), i + 1]));
+                    }
+                }
             }
         }
 
+        protected override void InitializeTumbler()
+        {
+            tumbler = new CAW_Tumbler(this.numberOfReels, this.slotHeight, this.EMPTY_ID, new List<string>(), this, this.dep);
+        }
         public override void CalculateSpinResponse()
         {
             if (!IsFreeSpins() && (dep.BONUS_BOOST_FEATURE || dep.BUY_FEATURE))
@@ -61,7 +93,7 @@ namespace MathSim23
             ChangeReelSet(0);
             if (randomLogRequired)
                 dep.PUSH_REEL_SETS(new WeightLog(currentReelSet, 0));//0 means no weight
-            GenerateStopPositions();
+           // GenerateStopPositions();
             screenSymbols = ComputeScreenSymbols(currentReelSymbols);
             //if (randomLogRequired)
             //    dep.ADD_DETAILS(screenSymbols, IsFreeSpins());
@@ -82,7 +114,7 @@ namespace MathSim23
             totalWinWoCap = 0;
             totalWin = tumbler.GetWins(tumbles);
             totalWinWoCap = totalWin;
-            reelStats[currentReelSet].AddReelData(totalWin);
+            reelStats[currentReelSet].AddReelData(totalWin,tumbler.totalScatterCount);//, scattersOnScreen
             int scattersOnScreen = 0;
             //for (int i = 0; i < slotHeight; i++)
             //{
@@ -219,6 +251,27 @@ namespace MathSim23
             //    dep.ON_NEW_ROUND();
             //}
 
+        }
+
+        protected override List<List<int>> ComputeScreenSymbols(List<List<int>> reelSymbolsList)
+        {
+            WeightLog log;
+            List<List<int>> computedScreenSymbols = new List<List<int>>();
+            for (int i = 0; i < screenSymbols.Count; i++)
+            {
+                computedScreenSymbols.Add(new List<int>());
+                for (int j = 0; j < screenSymbols[i].Count; j++)
+                {
+                    int currentIdx = GenerateWeightedRandomNumber(null, reelSymbolsList[i],out log);
+                    if(currentIdx>9)
+                    {
+                        Console.WriteLine("Brekaa");
+                    }
+                    computedScreenSymbols[i].Add(currentIdx+1);
+                }
+            }
+
+            return computedScreenSymbols;
         }
     }
 }

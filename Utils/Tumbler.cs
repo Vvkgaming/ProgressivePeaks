@@ -48,7 +48,7 @@ namespace MathSim23
         public int scNew = 0;
         protected CustomServerDI dep;
 
-        public Tumbler(int numberOfReels, int slotHeight, int emptyId, List<string> symbolsNames, CustomServer server,CustomServerDI dep)
+        public Tumbler(int numberOfReels, int slotHeight, int emptyId, List<string> symbolsNames, CustomServer server, CustomServerDI dep)
         {
             this.numberOfReels = numberOfReels;
             this.slotHeight = slotHeight;
@@ -369,7 +369,7 @@ namespace MathSim23
             }
 
             List<List<int>> screen = new List<List<int>>();
-
+            WeightLog log;
             for (reel = 0; reel < emptySpaces.Count; reel++)
             {
                 screen.Add(new List<int>());
@@ -382,7 +382,7 @@ namespace MathSim23
                     stopPositions[reel]--;
                     if (stopPositions[reel] < 0)
                         stopPositions[reel] = reelSet[reel].Count - 1;
-                    int newSymbol = reelSet[reel][stopPositions[reel]];
+                    int newSymbol = server.GenerateWeightedRandomNumber(null, reelSet[reel], out log);
                     screen[reel].Add(newSymbol);
                     if (newSymbol == 1)
                     {

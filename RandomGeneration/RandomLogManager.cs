@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -116,6 +117,10 @@ namespace MathSim23
                 for (int j = 0; j < screenSymbols.Count; j++)
                 {
                     gameRound.screenSymbols.Append('"');
+                    if (screenSymbols[j][i] > 11)
+                    {
+                        Console.WriteLine("Ruki");
+                    }
                     gameRound.screenSymbols.Append(sNames[screenSymbols[j][i]]);
                     gameRound.screenSymbols.Append('"');
                     gameRound.screenSymbols.Append(j < (screenSymbols.Count - 1) ? "," : "");

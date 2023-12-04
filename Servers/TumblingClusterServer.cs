@@ -20,8 +20,8 @@ namespace MathSim23
         protected int EMPTY_ID = 20;
         public List<TumbleInfo> tumbles = new List<TumbleInfo>();
 
-        public int baseTumblingCount = 0, baseTumblingTriggerCount = 0;
-        public int freeTumblingCount = 0, freeTumblingTriggerCount = 0;
+        public double baseTumblingCount = 0, baseTumblingTriggerCount = 0;
+        public double freeTumblingCount = 0, freeTumblingTriggerCount = 0;
 
         public override void ParseXLSX()
         {

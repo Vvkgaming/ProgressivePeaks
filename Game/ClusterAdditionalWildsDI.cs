@@ -46,7 +46,7 @@ namespace MathSim23
         {
             get
             {
-                return new string[] { "Bonus", "FG", "WD", "H1", "H2", "H3", "H4","H5", "L1", "L2", "L3", "L4", "L5" };
+                return new string[] { "Bonus", "FG", "WD", "H1", "H2", "H3", "H4","H5", "L1", "L2", "L3"};
             }
         }
 
