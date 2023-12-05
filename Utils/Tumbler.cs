@@ -385,7 +385,7 @@ namespace MathSim23
                     stopPositions[reel]--;
                     if (stopPositions[reel] < 0)
                         stopPositions[reel] = reelSet[reel].Count - 1;
-                    int newSymbol = server.GenerateWeightedRandomNumber(null, reelSet[reel], out log);
+                    int newSymbol = server.GenerateWeightedRandomNumber(null, reelSet[reel], out log) + 1;
                     screen[reel].Add(newSymbol);
                     if (newSymbol == 1)
                     {

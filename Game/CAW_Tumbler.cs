@@ -50,10 +50,10 @@ namespace MathSim23
 
             while (tumble)
             {
-                if (server.randomLogRequired)
-                    dep.ADD_DETAILS(server.screenSymbols, server.IsFreeSpins());
                 //TODO Push Random Wilds Here
                 PutAdditionalWilds(tumbleNo);
+                if (server.randomLogRequired)
+                    dep.ADD_DETAILS(server.screenSymbols, server.IsFreeSpins());
                 List<WinLineInfo> lines = server.ComputeScreenClusterWins();
                 server.screenSymbols = RemoveWinningSymbols(server.screenSymbols, lines);
                 tumbleInfo = Tumble(simulationMode, reelSet, isFreeSpins, gameType);
