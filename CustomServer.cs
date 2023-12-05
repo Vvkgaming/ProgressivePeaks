@@ -1041,8 +1041,8 @@ namespace MathSim23
         {
             initFS = true;
             currentFreeSpin = 0;
-            maxFreeSpins = 15;
-            totalFreeSpins = 15;
+            maxFreeSpins = 1;
+            totalFreeSpins = 1;
             freeSpinsCurrentMultiplier = 1;
             freeSpinsTotalMultiplier = 1;
             freeSpinCurrentWin = 0;

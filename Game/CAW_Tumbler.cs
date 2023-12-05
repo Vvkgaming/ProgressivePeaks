@@ -53,7 +53,7 @@ namespace MathSim23
                 if (server.randomLogRequired)
                     dep.ADD_DETAILS(server.screenSymbols, server.IsFreeSpins());
                 //TODO Push Random Wilds Here
-               PutAdditionalWilds(tumbleNo);
+                PutAdditionalWilds(tumbleNo);
                 List<WinLineInfo> lines = server.ComputeScreenClusterWins();
                 server.screenSymbols = RemoveWinningSymbols(server.screenSymbols, lines);
                 tumbleInfo = Tumble(simulationMode, reelSet, isFreeSpins, gameType);
@@ -61,7 +61,7 @@ namespace MathSim23
                 for (int w = 0; w < lines.Count; w++)
                     tumbleInfo.wins += lines[w].win;
                 server.screenSymbols = Copysymbols(tumbleInfo.merged);
-                tumble = tumbleInfo.wins > 0;
+                tumble= tumbleInfo.wins > 0;
                 if (tumble)
                     tumbles.Add(tumbleInfo);
                 tumbleNo++;
@@ -79,9 +79,14 @@ namespace MathSim23
             if (tumbleNumber > 4)
                 tumbleNumber = 4;//To Adjust according to Weight Table
             WeightLog log;
-            int wildCount = server.GenerateWeightedRandomNumber(cawData.wildCountValues, tumbleNumber > 0 ? cawData.tumbleWildsWeights[tumbleNumber - 1] : cawData.wildWeights[server.currentReelSet], out log);
+            //Here 4 number till then we are providing length
+            int wildCount = server.GenerateWeightedRandomNumber(cawData.wildCountValues, tumbleNumber > 0 ? cawData.tumbleWildsWeights[server.currentReelSet*4+(tumbleNumber - 1)] : cawData.wildWeights[server.currentReelSet], out log);
             if (wildCount == 0)
                 return;
+            if (tumbleNumber == 0)
+                baseSpinWildFeature++;
+            else
+                baseTumbleSpinWildFeature++;
             int totalSymbols = slotHeight * numberOfReels;
             // using positions without regular wilds/Scatters positions so that they didnot get overlap by additional Wilds
             List<int> possiblePositions = new List<int>();
@@ -108,7 +113,7 @@ namespace MathSim23
                     server.screenSymbols[reel][row] = 2;
                     possiblePositions.RemoveAt(index);
                 }
-                catch(Exception e)
+                catch (Exception e)
                 {
                     Console.WriteLine("Possible Wild Position not found");
                 }

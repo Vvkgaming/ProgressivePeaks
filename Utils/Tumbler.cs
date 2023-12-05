@@ -47,6 +47,9 @@ namespace MathSim23
         public int totalScatterCount = 0;
         public int scNew = 0;
         protected CustomServerDI dep;
+        //Stats for CAW Game 
+        public int baseSpinWildFeature = 0;
+        public int baseTumbleSpinWildFeature = 0;
 
         public Tumbler(int numberOfReels, int slotHeight, int emptyId, List<string> symbolsNames, CustomServer server, CustomServerDI dep)
         {
