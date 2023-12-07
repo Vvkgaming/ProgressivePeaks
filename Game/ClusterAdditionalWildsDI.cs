@@ -46,7 +46,24 @@ namespace MathSim23
         {
             get
             {
-                return new string[] { "Bonus", "FG", "WD", "H1", "H2", "H3", "H4","H5", "L1", "L2", "L3"};
+                return new string[] { "Bonus", "FG", "WD", "H1", "H2", "H3", "H4", "H5", "L1", "L2", "L3" };
+            }
+        }
+
+        public override int MIN_WIN_OAK
+        {
+            get
+            {
+                return 5;
+            }
+        }
+
+
+        public override int MAX_WIN_OAK
+        {
+            get
+            {
+                return 15;
             }
         }
 
@@ -54,7 +71,7 @@ namespace MathSim23
         {
             get
             {
-                return new string[] { "BG1","BG2", "BGT1", "BGT2" };
+                return new string[] { "BG1", "BG2", "FG1", "BGT1", "BGT2", "FGT1" };
             }
         }
 

@@ -46,10 +46,10 @@ namespace MathSim23
                     wdData.wildWeights[wdData.wildWeights.Count - 1].Add(Convert.ToInt32(values[(1 + p), kk + 1]));
                 }
             }
-
-            for (int i = 0; i < 2; i++)
+            int reelCount = dep.REELSETS_POSTFIX.Length / 2;
+            for (int i = 0; i < reelCount; i++)
             {
-                range = xlApp.get_Range("TumbleWildsWeights_"+(i+1));
+                range = xlApp.get_Range("TumbleWildsWeights_" + (i + 1));
                 values = (object[,])range.Value2;
                 for (int kk = 0; kk < values.GetLength(1); kk++)
                 {
@@ -60,6 +60,11 @@ namespace MathSim23
                     }
                 }
             }
+
+            range = xlApp.get_Range("InitialFG");
+            values = (object[,])range.Value2;
+            for (int j = 0; j < values.GetLength(0); j++)
+                initialFreeSpins.Add(Convert.ToInt32(values[j + 1, 1]));
             range = xlApp.get_Range("WildCountsWeights");
             values = (object[,])range.Value2;
             for (int j = 0; j < values.GetLength(0); j++)
@@ -94,8 +99,12 @@ namespace MathSim23
         {
             base.DebugLogSheet(sampleSize, diffs);
             Console.WriteLine("Avg. Tumbling in BG " + (baseTumblingCount / baseTumblingTriggerCount));
-            Console.WriteLine("Wild Feature Odds in Base Spin in BG " + ((double)sampleSize/tumbler.baseSpinWildFeature));
+            Console.WriteLine("Wild Feature Odds in Base Spin in BG " + ((double)sampleSize / tumbler.baseSpinWildFeature));
             Console.WriteLine("Wild Feature Odds in Tumble Spin in BG " + ((double)sampleSize / tumbler.baseTumbleSpinWildFeature));
+
+            Console.WriteLine("Avg. Tumbling in FG " + (freeTumblingCount / freeTumblingTriggerCount));
+            Console.WriteLine("Wild Feature Odds in Base Spin in FG " + ((double)sampleSize / tumbler.freeSpinWildFeature));
+            Console.WriteLine("Wild Feature Odds in Tumble Spin in FG " + ((double)sampleSize / tumbler.freeTumbleSpinWildFeature));
         }
 
         protected override void ParseReelSets(Excel.Application xlApp)
@@ -159,14 +168,16 @@ namespace MathSim23
                 }
             }
             WeightLog log;
-            ChangeReelSet(GenerateWeightedRandomNumber(null, baseReelSelectionWeights, out log));
-            if (randomLogRequired)
-                dep.PUSH_REEL_SETS(log);
-                                                                     // GenerateStopPositions();
+            if (!IsFreeSpins())
+            {
+                ChangeReelSet(GenerateWeightedRandomNumber(null, baseReelSelectionWeights, out log));
+                if (randomLogRequired)
+                    dep.PUSH_REEL_SETS(log);
+            }
             screenSymbols = ComputeScreenSymbols(currentReelSymbols);
             //if (randomLogRequired)
             //    dep.ADD_DETAILS(screenSymbols, IsFreeSpins());
-            tumbles = tumbler.Do(true, reelSetsList[currentReelSet + 2], IsFreeSpins(), 1);
+            tumbles = tumbler.Do(true, reelSetsList[currentReelSet + 3], IsFreeSpins(), 1);
             if (tumbles.Count > 0)
             {
                 if (IsFreeSpins())
@@ -204,7 +215,11 @@ namespace MathSim23
             }
             if (tumbler.totalScatterCount > 2)
                 if (!IsFreeSpins())
+                {
+                    if (tumbler.totalScatterCount > 5)
+                        tumbler.totalScatterCount = 5;
                     InitFreeSpins(tumbler.totalScatterCount);
+                }
             //    else
             //        AwardAdditionalFreeSpins(scattersOnScreen);
 
@@ -309,6 +324,24 @@ namespace MathSim23
             //    dep.ON_NEW_ROUND();
             //}
 
+        }
+
+
+        protected override void InitFreeSpins(int numberOfScatters)
+        {
+            initFS = true;
+            currentFreeSpin = 0;
+            maxFreeSpins = 1;
+            totalFreeSpins = 1;
+            freeSpinsCurrentMultiplier = initialFreeSpins[numberOfScatters-3];
+            freeSpinsTotalMultiplier = initialFreeSpins[numberOfScatters - 3]; ;
+            freeSpinCurrentWin = 0;
+            freeSpinTotalWin = 0;
+            freeSpinCurrentWinMultiplied = 0;
+            freeSpinTotalWinMultiplied = 0;
+            freeSpinsSessions++;
+            fsInitWin = totalWin;
+            ChangeReelSet(2);//testing
         }
 
         protected override List<List<int>> ComputeScreenSymbols(List<List<int>> reelSymbolsList)

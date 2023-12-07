@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.IO;
 /*
  * Vivek Sharma
@@ -11,7 +12,7 @@ namespace MathSim23
     //Need to true PAyout helper required constant
     public class ClusterServer : CustomServer
     {
-       
+
         private CustomServerDI dep;
         protected ClusterFinder finder = null;
         /// <summary>
@@ -64,11 +65,16 @@ namespace MathSim23
                     linewin.dominatingSymbol = payingSymbols[i];
                     linewin.Id = id;
                     linewin.Positions = islands[j].ToArray();
-                    linewin.win=finder.payoutData.GetPay(linewin.dominatingSymbol, linewin.Positions.Length, workingLevel);
+                    linewin.win = finder.payoutData.GetPay(linewin.dominatingSymbol, linewin.Positions.Length, workingLevel);
+                    if (IsFreeSpins())
+                        freeDistribution.PushData(linewin.dominatingSymbol, (Math.Min(linewin.Positions.Length,dep.MAX_WIN_OAK) - 1), linewin.win);
+                    else
+                        baseDistribution.PushData(linewin.dominatingSymbol, (Math.Min(linewin.Positions.Length, dep.MAX_WIN_OAK) - 1), linewin.win);
                     lineWins.Add(linewin);
                     id++;
                 }
             }
+
             return lineWins;
         }
 

@@ -61,7 +61,7 @@ namespace MathSim23
                 for (int w = 0; w < lines.Count; w++)
                     tumbleInfo.wins += lines[w].win;
                 server.screenSymbols = Copysymbols(tumbleInfo.merged);
-                tumble= tumbleInfo.wins > 0;
+                tumble =  tumbleInfo.wins > 0;
                 if (tumble)
                     tumbles.Add(tumbleInfo);
                 tumbleNo++;
@@ -84,9 +84,19 @@ namespace MathSim23
             if (wildCount == 0)
                 return;
             if (tumbleNumber == 0)
-                baseSpinWildFeature++;
+            {
+                if (!server.IsFreeSpins())
+                    baseSpinWildFeature++;
+                else
+                    freeSpinWildFeature++;
+            }
             else
-                baseTumbleSpinWildFeature++;
+            {
+                if (!server.IsFreeSpins())
+                    baseTumbleSpinWildFeature++;
+                else
+                    freeTumbleSpinWildFeature++;
+            }
             int totalSymbols = slotHeight * numberOfReels;
             // using positions without regular wilds/Scatters positions so that they didnot get overlap by additional Wilds
             List<int> possiblePositions = new List<int>();
