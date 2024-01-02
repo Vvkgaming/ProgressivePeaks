@@ -67,6 +67,14 @@ namespace MathSim23
             }
         }
 
+        public override string GAME_NAME
+        {
+            get
+            {
+                return "ClusterAdditionalWilds";
+            }
+        }
+
         public override string[] REELSETS_POSTFIX
         {
             get

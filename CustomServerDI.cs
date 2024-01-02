@@ -189,7 +189,7 @@ namespace MathSim23
             }
         }
 
-        public double[] bounds_xBet = { 0, 0.5, 1, 2, 5, 10, 15, 30, 45, 60, 72, 100, 150, 200, 300, 500, 1000, 2000, 3000, 5000, 6000 };
+        public double[] bounds_xBet = { 0, 0.5, 1, 2, 5, 10, 15, 30, 45, 60, 80, 100, 150, 200, 300, 500, 1000, 2000, 3000, 5000, 6000 };
         #region RandomLog Related Events 
         public Action<bool, int, int> PUSH_STOP_POSITIONS;
         public Action<WeightLog> PUSH_REEL_SETS;

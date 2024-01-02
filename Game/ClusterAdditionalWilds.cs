@@ -94,7 +94,6 @@ namespace MathSim23
                 Console.WriteLine(" FG Counts :" + scatterCounts);
             outFile.WriteLine();
         }
-
         public override void DebugLogSheet(long sampleSize, string diffs)
         {
             base.DebugLogSheet(sampleSize, diffs);
@@ -213,6 +212,8 @@ namespace MathSim23
                 basePayhits.PushPay(totalWin, 1);
                 basePayWoCaphits.PushPay(totalWinWoCap, 1);
             }
+            //if (!IsFreeSpins())
+            //    tumbler.totalScatterCount = 3;// TODO Testing
             if (tumbler.totalScatterCount > 2)
                 if (!IsFreeSpins())
                 {
@@ -331,10 +332,10 @@ namespace MathSim23
         {
             initFS = true;
             currentFreeSpin = 0;
-            maxFreeSpins = 1;
-            totalFreeSpins = 1;
-            freeSpinsCurrentMultiplier = initialFreeSpins[numberOfScatters-3];
-            freeSpinsTotalMultiplier = initialFreeSpins[numberOfScatters - 3]; ;
+            maxFreeSpins = initialFreeSpins[numberOfScatters - 3];
+            totalFreeSpins = initialFreeSpins[numberOfScatters - 3];
+            freeSpinsCurrentMultiplier = 1;
+            freeSpinsTotalMultiplier = 1;
             freeSpinCurrentWin = 0;
             freeSpinTotalWin = 0;
             freeSpinCurrentWinMultiplied = 0;
