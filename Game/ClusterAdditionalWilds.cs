@@ -109,8 +109,8 @@ namespace MathSim23
             DebugAndWriteStats("Wild Feature Odds in Tumble Spin in BG " + ((double)sampleSize / tumbler.baseTumbleSpinWildFeature), outFile);
             outFile.WriteLine();
             DebugAndWriteStats("Avg. Tumbling in FG " + (freeTumblingCount / freeTumblingTriggerCount), outFile);
-            DebugAndWriteStats("Wild Feature Odds in Base Spin in FG " + ((double)sampleSize / tumbler.freeSpinWildFeature), outFile);
-            DebugAndWriteStats("Wild Feature Odds in Tumble Spin in FG " + ((double)sampleSize / tumbler.freeTumbleSpinWildFeature), outFile);
+            DebugAndWriteStats("Wild Feature Odds in Base Spin in FG " + ((double)totalFreeSpins / tumbler.freeSpinWildFeature), outFile);
+            DebugAndWriteStats("Wild Feature Odds in Tumble Spin in FG " + ((double)totalFreeSpins / tumbler.freeTumbleSpinWildFeature), outFile);
             outFile.WriteLine();
             AddHistrogram(outFile, sampleSize);
 
@@ -225,7 +225,12 @@ namespace MathSim23
             totalWinWoCap = 0;
             totalWin = tumbler.GetWins(tumbles);
             totalWinWoCap = totalWin;
+            // TODO Testing for FG 
+            //if (!IsFreeSpins())
+            //    tumbler.totalScatterCount = 3;
             reelStats[currentReelSet].AddReelData(totalWin, tumbler.totalScatterCount);//, scattersOnScreen
+            double scWin = ComputeScatterWins(tumbler.totalScatterCount);
+            totalSCWins += scWin;
             singleSpinWin_WoCap += totalWin;
             CapLimit();
             if (IsFreeSpins())
@@ -240,36 +245,33 @@ namespace MathSim23
             singleSpinWin += totalWin;
             if (!IsFreeSpins())
             {
-                TotalPays_BGLines.Push(totalWin, true);
-                basePayhits.PushPay(totalWin, 1);
-                basePayWoCaphits.PushPay(totalWinWoCap, 1);
+                TotalPays_BGLines.Push(totalWin - scWin, true);
+                basePayhits.PushPay(totalWin - scWin, 1);
+                basePayWoCaphits.PushPay(totalWinWoCap - scWin, 1);
             }
-            //if (!IsFreeSpins())
-            //    tumbler.totalScatterCount = 5;// TODO Testing
             if (tumbler.totalScatterCount > 2)
                 if (!IsFreeSpins())
                 {
                     if (tumbler.totalScatterCount > 5)
                         tumbler.totalScatterCount = 5;
                     InitFreeSpins(tumbler.totalScatterCount);
+                    singleFSWins += scWin;
+                    singleFSWinsWoCap += scWin;
                 }
-                //else
-                //    AwardAdditionalFreeSpins(scattersOnScreen);
+            //else
+            //    AwardAdditionalFreeSpins(scattersOnScreen);
 
             if (IsFreeSpins() || initFS)
             {
                 currentFreeSpin++;
                 if (currentFreeSpin > 1)
                 {
-                    freeSpinTotalWin += totalWin;
-                    freeSpinCurrentWinMultiplied += totalWin;
-                    totalFsWins += totalWin;
                     TotalPays_FGLines.Push(totalWin, true);
                 }
 
                 if (IsLastFreeSpin())
                 {
-                    TotalPays_Freespin.Push(freeSpinTotalWin, true);
+                    TotalPays_Freespin.Push(singleFSWins, true);
                     freePayhits.PushPay(singleFSWins, 1);
                     freePayWoCaphits.PushPay(singleFSWinsWoCap, 1);
                 }
@@ -327,7 +329,10 @@ namespace MathSim23
             if (IsFreeSpins())
             {
                 if (currentFreeSpin == 1)
-                    baseWins += totalWin;
+                {
+                    baseWins += totalWin-scWin;
+                    fsWins += scWin;
+                }
                 else
                     fsWins += totalWin * freeSpinsCurrentMultiplier;
             }
@@ -363,8 +368,6 @@ namespace MathSim23
             freeSpinsCurrentMultiplier = 1;
             freeSpinsTotalMultiplier = 1;
             freeSpinCurrentWin = 0;
-            freeSpinTotalWin = 0;
-            freeSpinCurrentWinMultiplied = 0;
             freeSpinTotalWinMultiplied = 0;
             freeSpinsSessions++;
             fsInitWin = totalWin;

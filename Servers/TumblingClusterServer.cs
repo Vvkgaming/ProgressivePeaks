@@ -123,15 +123,12 @@ namespace MathSim23
                 currentFreeSpin++;
                 if (currentFreeSpin > 1)
                 {
-                    freeSpinTotalWin += totalWin;
-                    freeSpinCurrentWinMultiplied += totalWin;
-                    totalFsWins += totalWin;
                     TotalPays_FGLines.Push(totalWin, true);
                 }
 
                 if (IsLastFreeSpin())
                 {
-                    TotalPays_Freespin.Push(freeSpinTotalWin, true);
+                    TotalPays_Freespin.Push(singleFSWins, true);
                     freePayhits.PushPay(singleFSWins, 1);
                     freePayWoCaphits.PushPay(singleFSWinsWoCap, 1);
                 }

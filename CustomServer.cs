@@ -65,6 +65,7 @@ namespace MathSim23
         protected double totalWin = 0;
         protected double totalWinWoCap = 0;
         protected double windowWiseWildMultiplier = 1;
+        protected double totalSCWins = 0;
 
         protected List<List<List<int>>> reelSetsList = null;
         public int currentReelSet = 0;
@@ -77,11 +78,8 @@ namespace MathSim23
         protected int freeSpinsCurrentMultiplier = 0;
         protected int freeSpinsTotalMultiplier = 0;
         protected double freeSpinCurrentWin = 0;
-        protected double freeSpinTotalWin = 0;
-        protected double freeSpinCurrentWinMultiplied = 0;
         protected double freeSpinTotalWinMultiplied = 0;
         protected double fsInitWin = 0;
-        protected double totalFsWins = 0;
         protected double totalfsSpins = 0;
 
         //RTP and HITRATE per symbol
@@ -361,8 +359,9 @@ namespace MathSim23
             dataSheet += "additionalFSSessions=" + additionalFS + "\n";
             dataSheet += "maxPossibleWin=" + ((maxPossibleWin) / (bet)) + "\n";
             dataSheet += "fsWins=" + string.Format("{0:N2}", fsWins) + "\n";
-            dataSheet += "Avg. Fs Pay=" + string.Format("{0:N2}", (totalFsWins / (bet * freeSpinsSessions))) + "\n";
+            dataSheet += "Avg. Fs Pay=" + string.Format("{0:N2}", (fsWins / (bet * freeSpinsSessions))) + "\n";
             dataSheet += "Avg. Free Spins =" + string.Format("{0:N2}", (totalfsSpins / (freeSpinsSessions))) + "\n";
+            dataSheet += "Scatter RTP =" + (totalSCWins / totalWagers) * 100 + "\n";
             dataSheet += "BaseGameHITRATE=" + totalNumberOfSpinsSIMULATEDinBasegame / MLHFCount + "\n";
             dataSheet += "Cap Hit" + capHit + "\n";
             if (freeSpinsSessions > 0)
@@ -711,15 +710,12 @@ namespace MathSim23
                 currentFreeSpin++;
                 if (currentFreeSpin > 1)
                 {
-                    freeSpinTotalWin += totalWin;
-                    freeSpinCurrentWinMultiplied += totalWin;
-                    totalFsWins += totalWin;
                     TotalPays_FGLines.Push(totalWin, true);
                 }
 
                 if (IsLastFreeSpin())
                 {
-                    TotalPays_Freespin.Push(freeSpinTotalWin, true);
+                    TotalPays_Freespin.Push(singleFSWins, true);
                     freePayhits.PushPay(singleFSWins, 1);
                     freePayWoCaphits.PushPay(singleFSWinsWoCap, 1);
                 }
@@ -835,9 +831,12 @@ namespace MathSim23
         }
         /*Method will Compute Scatter Wins
          */
-        protected virtual void ComputeScatterWins(int scattersOnScreen)
+        protected virtual double ComputeScatterWins(int scattersOnScreen)
         {
-            totalWin += (scattersOnScreen > 0) ? (payoutData[1][scattersOnScreen - 1] * bet) : 0;
+            double tempWins = (scattersOnScreen > 0) ? (payoutData[1][scattersOnScreen - 1] * bet) : 0;
+            totalWin += tempWins;
+            totalWinWoCap += tempWins;
+            return tempWins;
         }
 
         protected virtual bool IsRespin()
@@ -1046,8 +1045,6 @@ namespace MathSim23
             freeSpinsCurrentMultiplier = 1;
             freeSpinsTotalMultiplier = 1;
             freeSpinCurrentWin = 0;
-            freeSpinTotalWin = 0;
-            freeSpinCurrentWinMultiplied = 0;
             freeSpinTotalWinMultiplied = 0;
             freeSpinsSessions++;
             fsInitWin = totalWin;
