@@ -97,13 +97,29 @@ namespace MathSim23
         public override void DebugLogSheet(long sampleSize, string diffs)
         {
             base.DebugLogSheet(sampleSize, diffs);
-            Console.WriteLine("Avg. Tumbling in BG " + (baseTumblingCount / baseTumblingTriggerCount));
-            Console.WriteLine("Wild Feature Odds in Base Spin in BG " + ((double)sampleSize / tumbler.baseSpinWildFeature));
-            Console.WriteLine("Wild Feature Odds in Tumble Spin in BG " + ((double)sampleSize / tumbler.baseTumbleSpinWildFeature));
+            StreamWriter outFile = new StreamWriter(dep.TXTFILE + dep.GAME_NAME + ".txt");
+            AddBasicStats(outFile, sampleSize);
+            outFile.WriteLine();
+            AddReelWiseStats(outFile, true, sampleSize);
+            outFile.WriteLine();
+            PrintCapLimits(outFile, sampleSize);
+            outFile.WriteLine();
+            DebugAndWriteStats("Avg. Tumbling in BG " + (baseTumblingCount / baseTumblingTriggerCount), outFile);
+            DebugAndWriteStats("Wild Feature Odds in Base Spin in BG " + ((double)sampleSize / tumbler.baseSpinWildFeature), outFile);
+            DebugAndWriteStats("Wild Feature Odds in Tumble Spin in BG " + ((double)sampleSize / tumbler.baseTumbleSpinWildFeature), outFile);
+            outFile.WriteLine();
+            DebugAndWriteStats("Avg. Tumbling in FG " + (freeTumblingCount / freeTumblingTriggerCount), outFile);
+            DebugAndWriteStats("Wild Feature Odds in Base Spin in FG " + ((double)sampleSize / tumbler.freeSpinWildFeature), outFile);
+            DebugAndWriteStats("Wild Feature Odds in Tumble Spin in FG " + ((double)sampleSize / tumbler.freeTumbleSpinWildFeature), outFile);
+            outFile.WriteLine();
+            AddHistrogram(outFile, sampleSize);
 
-            Console.WriteLine("Avg. Tumbling in FG " + (freeTumblingCount / freeTumblingTriggerCount));
-            Console.WriteLine("Wild Feature Odds in Base Spin in FG " + ((double)sampleSize / tumbler.freeSpinWildFeature));
-            Console.WriteLine("Wild Feature Odds in Tumble Spin in FG " + ((double)sampleSize / tumbler.freeTumbleSpinWildFeature));
+        }
+
+        protected void DebugAndWriteStats(string msg, StreamWriter outFile)
+        {
+            Console.WriteLine(msg);
+            outFile.WriteLine(msg);
         }
 
         protected override void ParseReelSets(Excel.Application xlApp)
@@ -136,6 +152,11 @@ namespace MathSim23
                     }
                 }
             }
+        }
+
+        public override void PrintPartialRTP(long roundNo, long sampleSize)
+        {
+            Console.WriteLine("{0} of 10: {1:p5}  {2:n1} {3:p5} {4:n0} ", roundNo / (sampleSize / 10), TotalPays_All.Mean() / (bet), ((maxPossibleWin) / (bet)), (TotalPays_Freespin.Mean() / bet), capHit);
         }
 
         protected override void InitializeTumbler()
@@ -173,7 +194,18 @@ namespace MathSim23
                 if (randomLogRequired)
                     dep.PUSH_REEL_SETS(log);
             }
-            screenSymbols = ComputeScreenSymbols(currentReelSymbols);
+           screenSymbols = ComputeScreenSymbols(currentReelSymbols);
+
+
+            //screenSymbols = new List<List<int>>()
+            //{
+            //    new List<int>(){2,2,2,2,2,3},
+            //    new List<int>(){2,2,2,2,2,3},
+            //    new List<int>(){2,2,2,2,2,3},
+            //    new List<int>(){2,2,2,2,2,3},
+            //    new List<int>(){2,2,2,2,2,3},
+            //    new List<int>(){2,2,2,2,2,3}
+            //};
             //if (randomLogRequired)
             //    dep.ADD_DETAILS(screenSymbols, IsFreeSpins());
             tumbles = tumbler.Do(true, reelSetsList[currentReelSet + 3], IsFreeSpins(), 1);
@@ -213,7 +245,7 @@ namespace MathSim23
                 basePayWoCaphits.PushPay(totalWinWoCap, 1);
             }
             //if (!IsFreeSpins())
-            //    tumbler.totalScatterCount = 3;// TODO Testing
+            //    tumbler.totalScatterCount = 5;// TODO Testing
             if (tumbler.totalScatterCount > 2)
                 if (!IsFreeSpins())
                 {
@@ -221,8 +253,8 @@ namespace MathSim23
                         tumbler.totalScatterCount = 5;
                     InitFreeSpins(tumbler.totalScatterCount);
                 }
-            //    else
-            //        AwardAdditionalFreeSpins(scattersOnScreen);
+                //else
+                //    AwardAdditionalFreeSpins(scattersOnScreen);
 
             if (IsFreeSpins() || initFS)
             {
@@ -319,12 +351,6 @@ namespace MathSim23
                 if (singleSpinWin_WoCap >= (10000 * bet))
                     hit10000x++;
             }
-            //if (randomLogRequired)
-            //{
-            //    dep.PUSH_CURRENT_WIN(totalWin);
-            //    dep.ON_NEW_ROUND();
-            //}
-
         }
 
 

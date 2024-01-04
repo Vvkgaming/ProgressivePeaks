@@ -65,17 +65,18 @@ namespace MathSim23
                 if (tumble)
                     tumbles.Add(tumbleInfo);
                 tumbleNo++;
-               // tumble = false;// Testing
+                //if (server.IsFreeSpins())
+                //    tumble = false;//TODO  Testing
                 if (server.randomLogRequired)
                 {
                     dep.PUSH_CURRENT_WIN(tumbleInfo.wins);
-                    dep.ON_NEW_ROUND();
+                    dep.ON_NEW_ROUND(tumble);
                 }
             }
             return tumbles;
         }
 
-        protected void PutAdditionalWilds(int tumbleNumber)
+        protected void  PutAdditionalWilds(int tumbleNumber)
         {
             if (tumbleNumber > 4)
                 tumbleNumber = 4;//To Adjust according to Weight Table
@@ -83,7 +84,7 @@ namespace MathSim23
             //Here 4 number till then we are providing length
             int wildCount = server.GenerateWeightedRandomNumber(cawData.wildCountValues, tumbleNumber > 0 ? cawData.tumbleWildsWeights[server.currentReelSet * 4 + (tumbleNumber - 1)] : cawData.wildWeights[server.currentReelSet], out log);
             if (wildCount == 0)
-                return;
+                return ;
             if (tumbleNumber == 0)
             {
                 if (!server.IsFreeSpins())

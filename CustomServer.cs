@@ -259,7 +259,7 @@ namespace MathSim23
         /*
          * Method to Print RTP on partiation as Run 10M then after each 1m RTP will be print
          */
-        public void PrintPartialRTP(long roundNo, long sampleSize)
+        public virtual void PrintPartialRTP(long roundNo, long sampleSize)
         {
             Console.WriteLine("{0} of 10: {1:p5}", roundNo / (sampleSize / 10), TotalPays_All.Mean() / (bet));
         }
@@ -805,7 +805,7 @@ namespace MathSim23
             if (randomLogRequired)
             {
                 dep.PUSH_CURRENT_WIN(totalWin);
-                dep.ON_NEW_ROUND();
+                dep.ON_NEW_ROUND(false);
             }
         }
         /*

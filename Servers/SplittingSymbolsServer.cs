@@ -254,7 +254,7 @@ namespace MathSim23
             if (randomLogRequired)
             {
                 dep.PUSH_CURRENT_WIN(totalWin);
-                dep.ON_NEW_ROUND();
+                dep.ON_NEW_ROUND(false);
             }
         }
 

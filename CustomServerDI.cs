@@ -195,7 +195,7 @@ namespace MathSim23
         public Action<WeightLog> PUSH_REEL_SETS;
         public Action<double> PUSH_CURRENT_WIN;
         public Action ON_NEW_SESSION;
-        public Action ON_NEW_ROUND;
+        public Action<bool> ON_NEW_ROUND;
         public Action<List<List<int>>, bool> ADD_DETAILS;
         public Action<int, WeightLog> ADD_MYSTERY_DETAILS;
         //TODO Add game specific Events Here 

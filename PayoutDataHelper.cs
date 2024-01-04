@@ -48,7 +48,7 @@ namespace MathSim23
 
         public double GetPay(int id, int count, int workingLevel)
         {
-            int normCount = NormalizeSymbolCountPayIndex(Math.Min(count,15), workingLevel);
+            int normCount = NormalizeSymbolCountPayIndex(Math.Min(count,20), workingLevel);
             return payoutData[id][normCount];
         }
     }
