@@ -393,6 +393,11 @@ namespace MathSim23
                     {
                         totalScatterCount++;
                     }
+
+                    if (newSymbol == 2)
+                    {
+                        server.globalMultiplier++;
+                    }
                 }
 
                 screen[reel].Reverse();

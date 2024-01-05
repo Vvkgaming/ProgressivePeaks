@@ -35,6 +35,7 @@ namespace MathSim23
         protected int lines = 0;
         protected int bet = 0;
         protected LINES_EVALUATION_TYPE evalType = LINES_EVALUATION_TYPE.L2R;
+        public int globalMultiplier = 1;
         public CustomServer(CustomServerDI dep)
         {
             this.dep = dep;

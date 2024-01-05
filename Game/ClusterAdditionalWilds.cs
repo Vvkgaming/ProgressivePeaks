@@ -19,6 +19,7 @@ namespace MathSim23
         protected List<List<List<int>>> reelSetsWOWDSCsList = null;
         private List<int> initialFreeSpins = new List<int>();
         private List<int> baseReelSelectionWeights = new List<int>();
+        private List<int> freeReelSelectionWeights = new List<int>();
         public ClusterAdditionalWilds(ClusterAdditionalWildsDI dep) : base(dep)
         {
             this.dep = dep;
@@ -75,6 +76,10 @@ namespace MathSim23
             values = (object[,])range.Value2;
             for (int j = 0; j < values.GetLength(0); j++)
                 baseReelSelectionWeights.Add(Convert.ToInt32(values[j + 1, 1]));
+            range = xlApp.get_Range("FG_Reel_Selection");
+            values = (object[,])range.Value2;
+            for (int j = 0; j < values.GetLength(0); j++)
+                freeReelSelectionWeights.Add(Convert.ToInt32(values[j + 1, 1]));
         }
         protected override void AddReelWiseStats(StreamWriter outFile, bool onTerminal, long sampleSize)
         {
@@ -191,10 +196,12 @@ namespace MathSim23
             if (!IsFreeSpins())
             {
                 ChangeReelSet(GenerateWeightedRandomNumber(null, baseReelSelectionWeights, out log));
-                if (randomLogRequired)
-                    dep.PUSH_REEL_SETS(log);
             }
-           screenSymbols = ComputeScreenSymbols(currentReelSymbols);
+            else
+                ChangeReelSet(GenerateWeightedRandomNumber(null, freeReelSelectionWeights, out log) + 2);
+            if (randomLogRequired)
+                dep.PUSH_REEL_SETS(log);
+            screenSymbols = ComputeScreenSymbols(currentReelSymbols);
 
 
             //screenSymbols = new List<List<int>>()
@@ -208,7 +215,7 @@ namespace MathSim23
             //};
             //if (randomLogRequired)
             //    dep.ADD_DETAILS(screenSymbols, IsFreeSpins());
-            tumbles = tumbler.Do(true, reelSetsList[currentReelSet + 3], IsFreeSpins(), 1);
+            tumbles = tumbler.Do(true, reelSetsList[currentReelSet + reelSetsList.Count / 2], IsFreeSpins(), 1);
             if (tumbles.Count > 0)
             {
                 if (IsFreeSpins())
@@ -224,6 +231,8 @@ namespace MathSim23
             }
             totalWinWoCap = 0;
             totalWin = tumbler.GetWins(tumbles);
+            if (IsFreeSpins())
+                totalWin *= globalMultiplier;
             totalWinWoCap = totalWin;
             // TODO Testing for FG 
             //if (!IsFreeSpins())
@@ -250,6 +259,7 @@ namespace MathSim23
                 basePayWoCaphits.PushPay(totalWinWoCap - scWin, 1);
             }
             if (tumbler.totalScatterCount > 2)
+            {
                 if (!IsFreeSpins())
                 {
                     if (tumbler.totalScatterCount > 5)
@@ -258,9 +268,9 @@ namespace MathSim23
                     singleFSWins += scWin;
                     singleFSWinsWoCap += scWin;
                 }
-            //else
-            //    AwardAdditionalFreeSpins(scattersOnScreen);
-
+                else
+                    AwardAdditionalFreeSpins(tumbler.totalScatterCount);
+            }
             if (IsFreeSpins() || initFS)
             {
                 currentFreeSpin++;
@@ -330,7 +340,7 @@ namespace MathSim23
             {
                 if (currentFreeSpin == 1)
                 {
-                    baseWins += totalWin-scWin;
+                    baseWins += totalWin - scWin;
                     fsWins += scWin;
                 }
                 else
@@ -371,7 +381,7 @@ namespace MathSim23
             freeSpinTotalWinMultiplied = 0;
             freeSpinsSessions++;
             fsInitWin = totalWin;
-            ChangeReelSet(2);//testing
+            globalMultiplier = 1;
         }
 
         protected override List<List<int>> ComputeScreenSymbols(List<List<int>> reelSymbolsList)
@@ -386,10 +396,11 @@ namespace MathSim23
                 for (int j = 0; j < screenSymbols[i].Count; j++)
                 {
                     int currentIdx = GenerateWeightedRandomNumber(null, isWildDone ? reelSetsWOWDSCsList[currentReelSet][i] : reelSymbolsList[i], out log);
-                    if (currentIdx < 2)
+                    if (currentIdx == 1 && IsFreeSpins())
                     {
                         wdScCount++;
-                        isWildDone = wdScCount == numberOfReels;
+                        globalMultiplier++;
+                        // isWildDone = wdScCount == numberOfReels;
                     }
                     computedScreenSymbols[i].Add(currentIdx + 1);
                 }

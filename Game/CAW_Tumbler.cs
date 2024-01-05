@@ -82,7 +82,7 @@ namespace MathSim23
                 tumbleNumber = 4;//To Adjust according to Weight Table
             WeightLog log;
             //Here 4 number till then we are providing length
-            int wildCount = server.GenerateWeightedRandomNumber(cawData.wildCountValues, tumbleNumber > 0 ? cawData.tumbleWildsWeights[server.currentReelSet * 4 + (tumbleNumber - 1)] : cawData.wildWeights[server.currentReelSet], out log);
+            int wildCount = server.GenerateWeightedRandomNumber(cawData.wildCountValues, tumbleNumber > 0 ? cawData.tumbleWildsWeights[server.currentReelSet * 4+ (tumbleNumber - 1)] : cawData.wildWeights[server.currentReelSet], out log);
             if (wildCount == 0)
                 return ;
             if (tumbleNumber == 0)
