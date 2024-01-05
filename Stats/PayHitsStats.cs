@@ -95,12 +95,12 @@ namespace MathSim23
             outFile.WriteLine();
             outFile.WriteLine();
             outFile.WriteLine("{0,-15:s}{1,-25:s}{2,-25:s}{3,-25:s}{4,-25:s}{5,-25:s}", "Range", "RTP", "Hit Rate", "Win", "Hits", "Cumulative Win");
-            outFile.WriteLine("{0,-15:s}{1,-25:P3}{2,-25:P2}{3,-25:n0}{4,-25:n0}{5,-25:n0}", (bounds_xBet[0] + "x"), ((winData[0]) / totalWagers), ((hitData[0]) / sampleSize), (winData[0]), hitData[0], winData[0]);
+            outFile.WriteLine("{0,-25:P2}", ((hitData[0]) / sampleSize));
 
             double winTill = 0, hitTill = hitData[0];
             for (int i = 0; i < bounds_xBet.Length - 1; i++)
             {
-                outFile.WriteLine("{0,-15:s}{1,-25:P3}{2,-25:P2}{3,-25:n0}{4,-25:n0}{5,-25:n0}", (bounds_xBet[i] + "x-" + bounds_xBet[i + 1] + "x"), ((winData[i + 1] - winData[i]) / totalWagers), ((hitData[i + 1] - hitData[i]) / sampleSize), (winData[i + 1] - winData[i]), hitData[i + 1] - hitData[i], (winData[i + 1]));
+                outFile.WriteLine("{0,-25:P2}", ((hitData[i + 1] - hitData[i]) / sampleSize));
                 winTill += winData[i + 1];
                 hitTill += hitData[i + 1];
             }

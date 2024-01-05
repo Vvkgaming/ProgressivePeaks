@@ -15,11 +15,12 @@ namespace MathSim23
     public class ClusterAdditionalWilds : TumblingClusterServer
     {
         private ClusterAdditionalWildsDI dep;
+        private List<double> fsThreshold = new List<double>() { 15, 30, 60 };// 15, 30, 60
         protected WildsData wdData;
         protected List<List<List<int>>> reelSetsWOWDSCsList = null;
         private List<int> initialFreeSpins = new List<int>();
         private List<int> baseReelSelectionWeights = new List<int>();
-        private List<int> freeReelSelectionWeights = new List<int>();
+        private List<List<int>> freeReelSelectionWeights = new List<List<int>>();
         public ClusterAdditionalWilds(ClusterAdditionalWildsDI dep) : base(dep)
         {
             this.dep = dep;
@@ -76,10 +77,14 @@ namespace MathSim23
             values = (object[,])range.Value2;
             for (int j = 0; j < values.GetLength(0); j++)
                 baseReelSelectionWeights.Add(Convert.ToInt32(values[j + 1, 1]));
-            range = xlApp.get_Range("FG_Reel_Selection");
-            values = (object[,])range.Value2;
-            for (int j = 0; j < values.GetLength(0); j++)
-                freeReelSelectionWeights.Add(Convert.ToInt32(values[j + 1, 1]));
+            for (int i = 0; i <= fsThreshold.Count; i++)
+            {
+                freeReelSelectionWeights.Add(new List<int>());
+                range = xlApp.get_Range("FG_Reel_Selection_" + i);
+                values = (object[,])range.Value2;
+                for (int j = 0; j < values.GetLength(0); j++)
+                    freeReelSelectionWeights[i].Add(Convert.ToInt32(values[j + 1, 1]));
+            }
         }
         protected override void AddReelWiseStats(StreamWriter outFile, bool onTerminal, long sampleSize)
         {
@@ -109,6 +114,7 @@ namespace MathSim23
             outFile.WriteLine();
             PrintCapLimits(outFile, sampleSize);
             outFile.WriteLine();
+            outFile.WriteLine("Retrigger Odds= {0:n3}", (totalfsSpins / additionalFS));
             DebugAndWriteStats("Avg. Tumbling in BG " + (baseTumblingCount / baseTumblingTriggerCount), outFile);
             DebugAndWriteStats("Wild Feature Odds in Base Spin in BG " + ((double)sampleSize / tumbler.baseSpinWildFeature), outFile);
             DebugAndWriteStats("Wild Feature Odds in Tumble Spin in BG " + ((double)sampleSize / tumbler.baseTumbleSpinWildFeature), outFile);
@@ -168,6 +174,16 @@ namespace MathSim23
         {
             tumbler = new CAW_Tumbler(this.numberOfReels, this.slotHeight, this.EMPTY_ID, new List<string>(), this, this.dep, wdData);
         }
+
+        protected int GetFSSelectionIndex()
+        {
+            for (int i = 0; i < fsThreshold.Count; i++)
+            {
+                if (singleFSWins <= (fsThreshold[i] * bet))
+                    return i;
+            }
+            return fsThreshold.Count;
+        }
         public override void CalculateSpinResponse()
         {
             if (!IsFreeSpins() && (dep.BONUS_BOOST_FEATURE || dep.BUY_FEATURE))
@@ -198,7 +214,10 @@ namespace MathSim23
                 ChangeReelSet(GenerateWeightedRandomNumber(null, baseReelSelectionWeights, out log));
             }
             else
-                ChangeReelSet(GenerateWeightedRandomNumber(null, freeReelSelectionWeights, out log) + 2);
+            {
+                int index = GetFSSelectionIndex();
+                ChangeReelSet(GenerateWeightedRandomNumber(null, freeReelSelectionWeights[index], out log) + 2);
+            }
             if (randomLogRequired)
                 dep.PUSH_REEL_SETS(log);
             screenSymbols = ComputeScreenSymbols(currentReelSymbols);
