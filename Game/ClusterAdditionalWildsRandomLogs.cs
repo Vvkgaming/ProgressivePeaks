@@ -1,5 +1,7 @@
 ﻿
 
+using System.Collections.Generic;
+
 namespace MathSim23
 {
     public class ClusterAdditionalWildsRandomLogs : RandomLogManager
@@ -8,6 +10,40 @@ namespace MathSim23
         public ClusterAdditionalWildsRandomLogs(ClusterAdditionalWildsDI dep) : base(dep)
         {
             this.dep = dep;
+            dep.ON_MULTIPIER_ADDITION += OnMultiplierAddition;
+        }
+
+        protected override void AddScreenDetails(List<List<int>> screenSymbols, bool isFreeSpin)
+        {
+            base.AddScreenDetails(screenSymbols,isFreeSpin);
+            if(gameRound.addedMultiplier>0)
+            AddMDetails();
+        }
+
+        protected void AddMDetails()
+        {
+            AddSeperator();
+            gameRound.screenSymbols.Append('"');
+            gameRound.screenSymbols.Append("M");
+            gameRound.screenSymbols.Append('"');
+            gameRound.screenSymbols.Append(":");
+            gameRound.screenSymbols.Append('"');
+            gameRound.screenSymbols.Append(gameRound.addedMultiplier);
+            gameRound.screenSymbols.Append('"');
+        }
+
+        protected virtual void OnMultiplierAddition()
+        {
+            gameRound.addedMultiplier++;
+            gameSession.finalGlobalMultiplierValue++;
+        }
+
+                    
+
+        protected override void StartNewRound(bool isTumble)
+        {
+            base.StartNewRound(isTumble);
+            gameRound.addedMultiplier=0;
         }
 
 
@@ -22,6 +58,8 @@ namespace MathSim23
             {
                 GameRound round = session.rounds[i];
                 dataLog += MappingKey[M_Keys.ReelSet] + seperators[0] + round.reelSetWeight + seperators[3];
+                if(i>0 && i==session.rounds.Count-1 && !session.rounds[i].isTumble)
+                    dataLog += "M" + seperators[0] + session.finalGlobalMultiplierValue + seperators[3];
                 for (int j = 0; j < round.baseStopPositions.Count; j++)
                     dataLog += MappingKey[M_Keys.BaseStopPosition] + seperators[0] + round.baseStopPositions[j] + (j < (round.baseStopPositions.Count - 1) ? "," : "");
                 for (int k = 0; k < round.freeStopPositions.Count; k++)

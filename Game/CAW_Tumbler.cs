@@ -76,15 +76,16 @@ namespace MathSim23
             return tumbles;
         }
 
-        protected void  PutAdditionalWilds(int tumbleNumber)
+
+        protected void PutAdditionalWilds(int tumbleNumber)
         {
             if (tumbleNumber > 4)
                 tumbleNumber = 4;//To Adjust according to Weight Table
             WeightLog log;
             //Here 4 number till then we are providing length
-            int wildCount = server.GenerateWeightedRandomNumber(cawData.wildCountValues, tumbleNumber > 0 ? cawData.tumbleWildsWeights[server.currentReelSet * 4+ (tumbleNumber - 1)] : cawData.wildWeights[server.currentReelSet], out log);
+            int wildCount = server.GenerateWeightedRandomNumber(cawData.wildCountValues, tumbleNumber > 0 ? cawData.tumbleWildsWeights[server.currentReelSet * 4 + (tumbleNumber - 1)] : cawData.wildWeights[server.currentReelSet], out log);
             if (wildCount == 0)
-                return ;
+                return;
             if (tumbleNumber == 0)
             {
                 if (!server.IsFreeSpins())
@@ -130,6 +131,54 @@ namespace MathSim23
                     Console.WriteLine("Possible Wild Position not found");
                 }
             }
+        }
+
+        protected override List<List<int>> ComputeTumbleScreenSymbols(List<List<int>> symbols, int[] stopPositions, List<List<int>> reelSet)
+        {
+            List<int> emptySpaces = new List<int>();
+
+            int reel = 0;
+            int line = 0;
+
+            for (reel = 0; reel < symbols.Count; reel++)
+            {
+                emptySpaces.Add(0);
+                for (line = 0; line < symbols[reel].Count; line++)
+                    if (symbols[reel][line] == EMTPY_ID)
+                        emptySpaces[reel]++;
+            }
+
+            List<List<int>> screen = new List<List<int>>();
+            WeightLog log;
+            for (reel = 0; reel < emptySpaces.Count; reel++)
+            {
+                screen.Add(new List<int>());
+
+                int toAdd = emptySpaces[reel];
+
+                while (toAdd > 0)
+                {
+                    toAdd--;
+                    //TODO need to pick symbp
+                    int newSymbol = server.GenerateWeightedRandomNumber(null, reelSet[reel], out log) + 1;
+                    screen[reel].Add(newSymbol);
+                    if (newSymbol == 1)
+                    {
+                        totalScatterCount++;
+                    }
+
+                    if (newSymbol == 2)
+                    {
+                        server.globalMultiplier++;
+                        if (server.randomLogRequired)
+                            dep.ON_MULTIPIER_ADDITION();
+                    }
+                }
+
+                screen[reel].Reverse();
+            }
+
+            return screen;
         }
     }
 }

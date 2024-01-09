@@ -14,8 +14,9 @@ namespace MathSim23
     }
     public class ClusterAdditionalWilds : TumblingClusterServer
     {
+        private double onAverageMultipliers = 0;
         private ClusterAdditionalWildsDI dep;
-        private List<double> fsThreshold = new List<double>() { 15, 30, 60 };// 15, 30, 60
+        private List<double> fsThreshold = new List<double>() { 10, 20, 60, 90 };// 10,20,60 
         protected WildsData wdData;
         protected List<List<List<int>>> reelSetsWOWDSCsList = null;
         private List<int> initialFreeSpins = new List<int>();
@@ -122,6 +123,8 @@ namespace MathSim23
             DebugAndWriteStats("Avg. Tumbling in FG " + (freeTumblingCount / freeTumblingTriggerCount), outFile);
             DebugAndWriteStats("Wild Feature Odds in Base Spin in FG " + ((double)totalFreeSpins / tumbler.freeSpinWildFeature), outFile);
             DebugAndWriteStats("Wild Feature Odds in Tumble Spin in FG " + ((double)totalFreeSpins / tumbler.freeTumbleSpinWildFeature), outFile);
+            outFile.WriteLine();
+            DebugAndWriteStats("Average Multiplier " + (onAverageMultipliers / freeSpinsSessions), outFile);
             outFile.WriteLine();
             AddHistrogram(outFile, sampleSize);
 
@@ -374,6 +377,8 @@ namespace MathSim23
             if (IsLastFreeSpin())
             {
                 totalfsSpins += maxFreeSpins;
+                if (globalMultiplier > 1)
+                    onAverageMultipliers += globalMultiplier;
                 ResetFreeSpins();
             }
             if (!IsFreeSpins())//Means free spins also lasted
@@ -419,6 +424,8 @@ namespace MathSim23
                     {
                         wdScCount++;
                         globalMultiplier++;
+                        if (randomLogRequired)
+                            dep.ON_MULTIPIER_ADDITION();
                         // isWildDone = wdScCount == numberOfReels;
                     }
                     computedScreenSymbols[i].Add(currentIdx + 1);

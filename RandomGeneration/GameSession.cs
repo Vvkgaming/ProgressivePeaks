@@ -12,6 +12,7 @@ namespace MathSim23
     {
         public double totalWin;
         public List<GameRound> rounds;
+        public int finalGlobalMultiplierValue;
     }
     public struct GameRound
     {
@@ -23,6 +24,7 @@ namespace MathSim23
         public StringBuilder screenSymbols;
         public string mysteryDetails;
         public int mysteryIndex;
+        public int addedMultiplier;
     }
 
     public struct SessionLogDetails

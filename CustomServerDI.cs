@@ -198,6 +198,7 @@ namespace MathSim23
         public Action<bool> ON_NEW_ROUND;
         public Action<List<List<int>>, bool> ADD_DETAILS;
         public Action<int, WeightLog> ADD_MYSTERY_DETAILS;
+        public Action ON_MULTIPIER_ADDITION;
         //TODO Add game specific Events Here 
         #endregion
     }

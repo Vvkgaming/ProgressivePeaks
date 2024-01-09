@@ -146,6 +146,7 @@ namespace MathSim23
             }
             gameSession = new GameSession();
             gameSession.totalWin = 0;
+            gameSession.finalGlobalMultiplierValue = 1;
             gameSession.rounds = new List<GameRound>();
             StartNewRound(false);
         }
