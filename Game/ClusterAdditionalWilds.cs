@@ -16,7 +16,7 @@ namespace MathSim23
     {
         private double onAverageMultipliers = 0;
         private ClusterAdditionalWildsDI dep;
-        private List<double> fsThreshold = new List<double>() { 10, 20, 60, 90 };// 10,20,60 
+        private List<double> fsThreshold = new List<double>() { 10, 30, 60, 90 };// 10,20,60 
         protected WildsData wdData;
         protected List<List<List<int>>> reelSetsWOWDSCsList = null;
         private List<int> initialFreeSpins = new List<int>();
@@ -118,16 +118,15 @@ namespace MathSim23
             outFile.WriteLine("Retrigger Odds= {0:n3}", (totalfsSpins / additionalFS));
             DebugAndWriteStats("Avg. Tumbling in BG " + (baseTumblingCount / baseTumblingTriggerCount), outFile);
             DebugAndWriteStats("Wild Feature Odds in Base Spin in BG " + ((double)sampleSize / tumbler.baseSpinWildFeature), outFile);
-            DebugAndWriteStats("Wild Feature Odds in Tumble Spin in BG " + ((double)sampleSize / tumbler.baseTumbleSpinWildFeature), outFile);
+            //DebugAndWriteStats("Wild Feature Odds in Tumble Spin in BG " + ((double)sampleSize / tumbler.baseTumbleSpinWildFeature), outFile);
             outFile.WriteLine();
             DebugAndWriteStats("Avg. Tumbling in FG " + (freeTumblingCount / freeTumblingTriggerCount), outFile);
-            DebugAndWriteStats("Wild Feature Odds in Base Spin in FG " + ((double)totalFreeSpins / tumbler.freeSpinWildFeature), outFile);
-            DebugAndWriteStats("Wild Feature Odds in Tumble Spin in FG " + ((double)totalFreeSpins / tumbler.freeTumbleSpinWildFeature), outFile);
+            DebugAndWriteStats("Wild Feature Odds in Base Spin in FG " + ((double)totalfsSpins / tumbler.freeSpinWildFeature), outFile);
+            //DebugAndWriteStats("Wild Feature Odds in Tumble Spin in FG " + ((double)totalFreeSpins / tumbler.freeTumbleSpinWildFeature), outFile);
             outFile.WriteLine();
             DebugAndWriteStats("Average Multiplier " + (onAverageMultipliers / freeSpinsSessions), outFile);
             outFile.WriteLine();
             AddHistrogram(outFile, sampleSize);
-
         }
 
         protected void DebugAndWriteStats(string msg, StreamWriter outFile)
