@@ -14,7 +14,7 @@ namespace MathSim23
     }
     public class ClusterAdditionalWilds : TumblingClusterServer
     {
-        private double onAverageMultipliers = 0;
+        private double maxFGMultiplier = 0;
         private ClusterAdditionalWildsDI dep;
         private List<double> fsThreshold = new List<double>() { 10, 30, 60, 90 };// 10,20,60 
         protected WildsData wdData;
@@ -118,13 +118,11 @@ namespace MathSim23
             outFile.WriteLine("Retrigger Odds= {0:n3}", (totalfsSpins / additionalFS));
             DebugAndWriteStats("Avg. Tumbling in BG " + (baseTumblingCount / baseTumblingTriggerCount), outFile);
             DebugAndWriteStats("Wild Feature Odds in Base Spin in BG " + ((double)sampleSize / tumbler.baseSpinWildFeature), outFile);
-            //DebugAndWriteStats("Wild Feature Odds in Tumble Spin in BG " + ((double)sampleSize / tumbler.baseTumbleSpinWildFeature), outFile);
             outFile.WriteLine();
             DebugAndWriteStats("Avg. Tumbling in FG " + (freeTumblingCount / freeTumblingTriggerCount), outFile);
             DebugAndWriteStats("Wild Feature Odds in Base Spin in FG " + ((double)totalfsSpins / tumbler.freeSpinWildFeature), outFile);
-            //DebugAndWriteStats("Wild Feature Odds in Tumble Spin in FG " + ((double)totalFreeSpins / tumbler.freeTumbleSpinWildFeature), outFile);
             outFile.WriteLine();
-            DebugAndWriteStats("Average Multiplier " + (onAverageMultipliers / freeSpinsSessions), outFile);
+            DebugAndWriteStats("Max Multiplier " + maxFGMultiplier, outFile);
             outFile.WriteLine();
             AddHistrogram(outFile, sampleSize);
         }
@@ -376,8 +374,7 @@ namespace MathSim23
             if (IsLastFreeSpin())
             {
                 totalfsSpins += maxFreeSpins;
-                if (globalMultiplier > 1)
-                    onAverageMultipliers += globalMultiplier;
+                    maxFGMultiplier=Math.Max(maxFGMultiplier,globalMultiplier);
                 ResetFreeSpins();
             }
             if (!IsFreeSpins())//Means free spins also lasted
@@ -411,21 +408,18 @@ namespace MathSim23
         {
             WeightLog log;
             List<List<int>> computedScreenSymbols = new List<List<int>>();
-            bool isWildDone = false;
             int wdScCount = 0;
             for (int i = 0; i < screenSymbols.Count; i++)
             {
                 computedScreenSymbols.Add(new List<int>());
                 for (int j = 0; j < screenSymbols[i].Count; j++)
                 {
-                    int currentIdx = GenerateWeightedRandomNumber(null, isWildDone ? reelSetsWOWDSCsList[currentReelSet][i] : reelSymbolsList[i], out log);
+                    int currentIdx = GenerateWeightedRandomNumber(null, reelSymbolsList[i], out log);
                     if (currentIdx == 1 && IsFreeSpins())
                     {
                         wdScCount++;
-                        globalMultiplier++;
                         if (randomLogRequired)
                             dep.ON_MULTIPIER_ADDITION();
-                        // isWildDone = wdScCount == numberOfReels;
                     }
                     computedScreenSymbols[i].Add(currentIdx + 1);
                 }

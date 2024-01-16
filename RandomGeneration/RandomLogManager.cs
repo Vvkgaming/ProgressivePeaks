@@ -148,19 +148,20 @@ namespace MathSim23
             gameSession.totalWin = 0;
             gameSession.finalGlobalMultiplierValue = 1;
             gameSession.rounds = new List<GameRound>();
-            StartNewRound(false);
+            StartNewRound();
         }
 
-        private void OnNewRound(bool istumble)
+        private void OnNewRound(bool isTumble)
         {
             if (gameSession == null)
             {
                 return;
             }
+            gameRound.isTumble = isTumble;
             gameSession.rounds.Add(gameRound);
-            StartNewRound(istumble);
+            StartNewRound();
         }
-        protected virtual void StartNewRound(bool isTumble)
+        protected virtual void StartNewRound()
         {
             gameRound = new GameRound();
             gameRound.baseStopPositions = new List<string>();
@@ -168,7 +169,7 @@ namespace MathSim23
             gameRound.screenSymbols = new StringBuilder("");
             gameRound.reelSetWeight = "";
             gameRound.win = 0;
-            gameRound.isTumble = isTumble;
+            gameRound.isTumble = false;
         }
 
         #endregion

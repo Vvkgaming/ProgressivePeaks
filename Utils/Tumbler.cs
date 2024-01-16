@@ -49,9 +49,7 @@ namespace MathSim23
         protected CustomServerDI dep;
         //Stats for CAW Game 
         public int baseSpinWildFeature = 0;
-        public int baseTumbleSpinWildFeature = 0;
         public int freeSpinWildFeature = 0;
-        public int freeTumbleSpinWildFeature = 0;
 
         public Tumbler(int numberOfReels, int slotHeight, int emptyId, List<string> symbolsNames, CustomServer server, CustomServerDI dep)
         {

@@ -8,7 +8,7 @@ namespace MathSim23
         {
             get
             {
-                return "ClusterAdditionalWilds_V1.0.xlsx";
+                return "ClusterAdditionalWilds_V1.1.xlsx";
             }
         }
 

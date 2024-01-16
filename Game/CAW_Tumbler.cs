@@ -47,11 +47,14 @@ namespace MathSim23
             TumbleInfo tumbleInfo = null;
             int tumbleNo = 0;
             PrintScreen("LANDED:", server.screenSymbols, simulationMode);
-
+            server.globalMultiplier = 1;
+            bool isWildFeatureActive = false;
             while (tumble)
             {
                 //TODO Push Random Wilds Here
-                PutAdditionalWilds(tumbleNo);
+                if (PutAdditionalWilds(tumbleNo) && !isWildFeatureActive)
+                    isWildFeatureActive = true;
+
                 if (server.randomLogRequired)
                     dep.ADD_DETAILS(server.screenSymbols, server.IsFreeSpins());
                 List<WinLineInfo> lines = server.ComputeScreenClusterWins();
@@ -60,10 +63,19 @@ namespace MathSim23
                 tumbleInfo.lines = lines;
                 for (int w = 0; w < lines.Count; w++)
                     tumbleInfo.wins += lines[w].win;
+                tumbleInfo.wins *= server.globalMultiplier;//TODO in 1.1 Added new 
                 server.screenSymbols = Copysymbols(tumbleInfo.merged);
                 tumble = tumbleInfo.wins > 0;
                 if (tumble)
+                {
                     tumbles.Add(tumbleInfo);
+                    if (server.IsFreeSpins())
+                    {
+                        server.globalMultiplier++;
+                        //if (server.randomLogRequired)
+                        //    dep.ON_MULTIPIER_ADDITION();
+                    }
+                }
                 tumbleNo++;
                 //if (server.IsFreeSpins())
                 //    tumble = false;//TODO  Testing
@@ -73,11 +85,18 @@ namespace MathSim23
                     dep.ON_NEW_ROUND(tumble);
                 }
             }
+            if (isWildFeatureActive)
+            {
+                if (!server.IsFreeSpins())
+                    baseSpinWildFeature++;
+                else
+                    freeSpinWildFeature++;
+            }
             return tumbles;
         }
 
 
-        protected void PutAdditionalWilds(int tumbleNumber)
+        protected bool PutAdditionalWilds(int tumbleNumber)
         {
             if (tumbleNumber > 4)
                 tumbleNumber = 4;//To Adjust according to Weight Table
@@ -85,21 +104,7 @@ namespace MathSim23
             //Here 4 number till then we are providing length
             int wildCount = server.GenerateWeightedRandomNumber(cawData.wildCountValues, tumbleNumber > 0 ? cawData.tumbleWildsWeights[server.currentReelSet * 4 + (tumbleNumber - 1)] : cawData.wildWeights[server.currentReelSet], out log);
             if (wildCount == 0)
-                return;
-            if (tumbleNumber == 0)
-            {
-                if (!server.IsFreeSpins())
-                    baseSpinWildFeature++;
-                else
-                    freeSpinWildFeature++;
-            }
-            else
-            {
-                if (!server.IsFreeSpins())
-                    baseTumbleSpinWildFeature++;
-                else
-                    freeTumbleSpinWildFeature++;
-            }
+                return false;
             int totalSymbols = slotHeight * numberOfReels;
             // using positions without regular wilds/Scatters positions so that they didnot get overlap by additional Wilds
             List<int> possiblePositions = new List<int>();
@@ -131,6 +136,7 @@ namespace MathSim23
                     Console.WriteLine("Possible Wild Position not found");
                 }
             }
+            return true;
         }
 
         protected override List<List<int>> ComputeTumbleScreenSymbols(List<List<int>> symbols, int[] stopPositions, List<List<int>> reelSet)
@@ -165,13 +171,6 @@ namespace MathSim23
                     if (newSymbol == 1)
                     {
                         totalScatterCount++;
-                    }
-
-                    if (newSymbol == 2)
-                    {
-                        server.globalMultiplier++;
-                        if (server.randomLogRequired)
-                            dep.ON_MULTIPIER_ADDITION();
                     }
                 }
 
