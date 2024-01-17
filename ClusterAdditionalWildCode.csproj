@@ -87,6 +87,7 @@
   <ItemGroup>
     <None Include="App.config" />
     <None Include="ClusterAdditionalWilds_V1.0.xlsx" />
+    <None Include="ClusterAdditionalWilds_V1.1.xlsx" />
     <None Include="packages.config" />
   </ItemGroup>
   <ItemGroup>
