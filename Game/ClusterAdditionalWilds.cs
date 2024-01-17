@@ -16,7 +16,7 @@ namespace MathSim23
     {
         private double maxFGMultiplier = 0;
         private ClusterAdditionalWildsDI dep;
-        private List<double> fsThreshold = new List<double>() { 10, 30, 60, 90 };// 10,20,60 
+        private List<double> fsThreshold = new List<double>() {  };//  10,80
         protected WildsData wdData;
         protected List<List<List<int>>> reelSetsWOWDSCsList = null;
         private List<int> initialFreeSpins = new List<int>();
@@ -253,9 +253,9 @@ namespace MathSim23
             if (IsFreeSpins())
                 totalWin *= globalMultiplier;
             totalWinWoCap = totalWin;
-            // TODO Testing for FG 
-            //if (!IsFreeSpins())
-            //    tumbler.totalScatterCount = 3;
+            //// TODO Testing for FG 
+            if (!IsFreeSpins())
+                tumbler.totalScatterCount = 3;
             reelStats[currentReelSet].AddReelData(totalWin, tumbler.totalScatterCount);//, scattersOnScreen
             double scWin = ComputeScatterWins(tumbler.totalScatterCount);
             totalSCWins += scWin;
@@ -374,7 +374,7 @@ namespace MathSim23
             if (IsLastFreeSpin())
             {
                 totalfsSpins += maxFreeSpins;
-                    maxFGMultiplier=Math.Max(maxFGMultiplier,globalMultiplier);
+                maxFGMultiplier = Math.Max(maxFGMultiplier, globalMultiplier);
                 ResetFreeSpins();
             }
             if (!IsFreeSpins())//Means free spins also lasted
@@ -388,6 +388,13 @@ namespace MathSim23
             }
         }
 
+        protected override void AwardAdditionalFreeSpins(int numberOfScatters)
+        {
+            if (numberOfScatters > 5)
+                numberOfScatters = 5;
+            maxFreeSpins += initialFreeSpins[numberOfScatters - 3];
+            additionalFS++;
+        }
 
         protected override void InitFreeSpins(int numberOfScatters)
         {
