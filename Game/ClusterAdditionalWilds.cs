@@ -16,7 +16,7 @@ namespace MathSim23
     {
         private double maxFGMultiplier = 0;
         private ClusterAdditionalWildsDI dep;
-        private List<double> fsThreshold = new List<double>() {  };//  10,80
+        private List<double> fsThreshold = new List<double>() { 15, 60, 120 };// 
         protected WildsData wdData;
         protected List<List<List<int>>> reelSetsWOWDSCsList = null;
         private List<int> initialFreeSpins = new List<int>();
