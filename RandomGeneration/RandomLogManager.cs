@@ -157,7 +157,7 @@ namespace MathSim23
             {
                 return;
             }
-            gameRound.isTumble = isTumble;
+            gameRound.isTumble = isTumble
             gameSession.rounds.Add(gameRound);
             StartNewRound();
         }
