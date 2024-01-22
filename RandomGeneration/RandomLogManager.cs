@@ -1,5 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -84,7 +83,7 @@ namespace MathSim23
         /// <param name="screenSymbols"></param>
         protected virtual void AddScreenDetails(List<List<int>> screenSymbols, bool isFreeSpin)
         {
-            gameRound.screenSymbols.Append("{\n");
+            // gameRound.screenSymbols.Append("{\n");
             ScreenSymbolsDetails(screenSymbols);
             AddTypeDetails(isFreeSpin);
         }
@@ -117,10 +116,6 @@ namespace MathSim23
                 for (int j = 0; j < screenSymbols.Count; j++)
                 {
                     gameRound.screenSymbols.Append('"');
-                    if (screenSymbols[j][i] > 11)
-                    {
-                        Console.WriteLine("Ruki");
-                    }
                     gameRound.screenSymbols.Append(sNames[screenSymbols[j][i]]);
                     gameRound.screenSymbols.Append('"');
                     gameRound.screenSymbols.Append(j < (screenSymbols.Count - 1) ? "," : "");
@@ -136,7 +131,7 @@ namespace MathSim23
         {
             gameRound.win = win;
             gameSession.totalWin += win;
-            gameRound.screenSymbols.Append("\n}");
+            // gameRound.screenSymbols.Append("\n}");
         }
         private void StartNewSession()
         {
@@ -157,7 +152,7 @@ namespace MathSim23
             {
                 return;
             }
-            gameRound.isTumble = isTumble
+            gameRound.isTumble = isTumble;
             gameSession.rounds.Add(gameRound);
             StartNewRound();
         }
@@ -177,11 +172,12 @@ namespace MathSim23
         protected virtual SessionLogDetails PrintSingleSession(int sNo, GameSession session)
         {
             SessionLogDetails details = new SessionLogDetails();
-            string dataLog = "", screenLog = "";
+            string dataLog = "", screenLog = "{\n";
             if (session.rounds.Count == 0)
                 return details;
             for (int i = 0; i < session.rounds.Count; i++)
             {
+                screenLog += "spin_" + i + ":{\n";
                 GameRound round = session.rounds[i];
                 dataLog += MappingKey[M_Keys.ReelSet] + seperators[0] + round.reelSetWeight + seperators[3];
                 for (int j = 0; j < round.baseStopPositions.Count; j++)
@@ -189,8 +185,11 @@ namespace MathSim23
                 for (int k = 0; k < round.freeStopPositions.Count; k++)
                     dataLog += MappingKey[M_Keys.FreeStopPosition] + seperators[0] + round.freeStopPositions[k] + (k < (round.freeStopPositions.Count - 1) ? "," : "");
                 dataLog += seperators[1] + (round.win * coinValue).ToString("N2") + seperators[2];
-                screenLog += round.screenSymbols + ((i == (session.rounds.Count - 1)) ? ("\n============ end round:" + sNo) : ("\nend spin:" + i + "-------------------")) + "\n";
+                screenLog += round.screenSymbols + "\n";
+                screenLog += "}" + ((i == (session.rounds.Count - 1)) ? "" : ",") + "\n";
             }
+            screenLog += "}\n";
+            screenLog += ("========== end round:" + sNo + "==========");
             dataLog += seperators[1] + (session.totalWin * coinValue).ToString("N2");
             details.rLog = dataLog;
             details.screen = screenLog;
