@@ -16,7 +16,7 @@ namespace MathSim23
     {
         private double maxFGMultiplier = 0;
         private ClusterAdditionalWildsDI dep;
-        private List<double> fsThreshold = new List<double>() { 45, 80, 120 };//  45, 60
+        private List<double> fsThreshold = new List<double>() { 45, 80, 100 };//  45, 60
         protected WildsData wdData;
         protected List<List<List<int>>> reelSetsWOWDSCsList = null;
         private List<int> initialFreeSpins = new List<int>();
@@ -254,8 +254,8 @@ namespace MathSim23
                 totalWin *= globalMultiplier;
             totalWinWoCap = totalWin;
             ////// TODO Testing for FG 
-            //if (!IsFreeSpins())
-            //    tumbler.totalScatterCount = 3;
+            if (!IsFreeSpins())
+                tumbler.totalScatterCount = 3;
             reelStats[currentReelSet].AddReelData(totalWin, tumbler.totalScatterCount);//, scattersOnScreen
             double scWin = ComputeScatterWins(tumbler.totalScatterCount);
             totalSCWins += scWin;
