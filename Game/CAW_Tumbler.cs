@@ -63,7 +63,6 @@ namespace MathSim23
                 tumbleInfo.lines = lines;
                 for (int w = 0; w < lines.Count; w++)
                     tumbleInfo.wins += lines[w].win;
-                tumbleInfo.wins *= server.globalMultiplier;//TODO in 1.1 Added new 
                 server.screenSymbols = Copysymbols(tumbleInfo.merged);
                 tumble = tumbleInfo.wins > 0;
                 if (tumble)

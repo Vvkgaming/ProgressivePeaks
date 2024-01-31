@@ -14,9 +14,9 @@ namespace MathSim23
     }
     public class ClusterAdditionalWilds : TumblingClusterServer
     {
-        private double maxFGMultiplier = 0;
+        private double maxFGMultiplier = 0;//20, 45, 100
         private ClusterAdditionalWildsDI dep;
-        private List<double> fsThreshold = new List<double>() { 60, 80, 120 };// 45, 80, 120 
+        private List<double> fsThreshold = new List<double>() {  };//  15, 100
         protected WildsData wdData;
         protected List<List<List<int>>> reelSetsWOWDSCsList = null;
         private List<int> initialFreeSpins = new List<int>();
@@ -250,8 +250,6 @@ namespace MathSim23
             }
             totalWinWoCap = 0;
             totalWin = tumbler.GetWins(tumbles);
-            if (IsFreeSpins())
-                totalWin *= globalMultiplier;
             totalWinWoCap = totalWin;
             ////// TODO Testing for FG 
             //if (!IsFreeSpins())

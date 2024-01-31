@@ -54,7 +54,7 @@ namespace MathSim23
         {
             List<WinLineInfo> lineWins = new List<WinLineInfo>();
             int id = 1;
-
+            int mul = IsFreeSpins() ? globalMultiplier : 1;
             for (int i = 0; i < payingSymbols.Count; i++)
             {
                 List<List<int>> islands = finder.FindFor(payingSymbols[i], screenSymbols, workingLevel);
@@ -65,9 +65,9 @@ namespace MathSim23
                     linewin.dominatingSymbol = payingSymbols[i];
                     linewin.Id = id;
                     linewin.Positions = islands[j].ToArray();
-                    linewin.win = finder.payoutData.GetPay(linewin.dominatingSymbol, linewin.Positions.Length, workingLevel);
+                    linewin.win = mul * finder.payoutData.GetPay(linewin.dominatingSymbol, linewin.Positions.Length, workingLevel);
                     if (IsFreeSpins())
-                        freeDistribution.PushData(linewin.dominatingSymbol, (Math.Min(linewin.Positions.Length,dep.MAX_WIN_OAK) - 1), linewin.win);
+                        freeDistribution.PushData(linewin.dominatingSymbol, (Math.Min(linewin.Positions.Length, dep.MAX_WIN_OAK) - 1), linewin.win);
                     else
                         baseDistribution.PushData(linewin.dominatingSymbol, (Math.Min(linewin.Positions.Length, dep.MAX_WIN_OAK) - 1), linewin.win);
                     lineWins.Add(linewin);
