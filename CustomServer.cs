@@ -425,7 +425,7 @@ namespace MathSim23
             //outFile.WriteLine();
 
             baseDistribution.Print(sampleSize, totalWagers);
-            freeDistribution.Print(totalfsSpins, totalWagers);
+            freeDistribution.Print(freeSpinsSessions, freeSpinsSessions*bet);
 
         }
         
