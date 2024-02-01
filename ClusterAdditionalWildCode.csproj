@@ -90,6 +90,7 @@
     <None Include="ClusterAdditionalWilds_V1.1.xlsx" />
     <None Include="ClusterAdditionalWilds_V1.2.xlsx" />
     <None Include="ClusterAdditionalWilds_V1.3.xlsx" />
+    <None Include="ClusterAdditionalWilds_V1.5.xlsx" />
     <None Include="ClusterAdditionalWilds_V1.4.xlsx" />
     <None Include="packages.config" />
   </ItemGroup>
