@@ -611,8 +611,8 @@ namespace MathSim23
             freePayhits = new PayHitsStats("FG", dep);
             freePayWoCaphits = new PayHitsStats("FG_NoCap", dep);
             totalPayWoCapHits = new PayHitsStats("FullGame_NoCap", dep);
-            baseDistribution = new SymbolsDistributionStats("BG", dep.symbols, dep.MAX_WIN_OAK,false);
-            freeDistribution = new SymbolsDistributionStats("FG", dep.symbols, dep.MAX_WIN_OAK,true);
+            baseDistribution = new SymbolsDistributionStats("BG", dep.symbols, dep.MAX_WIN_OAK);
+            freeDistribution = new SymbolsDistributionStats("FG", dep.symbols, dep.MAX_WIN_OAK);
             if (dep.CUMULATIVE_BALANCE_FILE_REQUIRED)
             {
                 balStats = new CumulativeBalanceStats();
