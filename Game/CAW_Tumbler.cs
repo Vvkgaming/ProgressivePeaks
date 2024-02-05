@@ -44,7 +44,7 @@ namespace MathSim23
 
             bool tumble = true;
             TumbleInfo tumbleInfo = null;
-            int tumbleNo = 0;
+            double tumbleNo = 0;
             PrintScreen("LANDED:", server.screenSymbols, simulationMode);
             server.globalMultiplier = 1;
             bool isWildFeatureActive = false;
@@ -69,14 +69,14 @@ namespace MathSim23
                     tumbles.Add(tumbleInfo);
                     if (server.IsFreeSpins())
                     {
-                        server.globalMultiplier++;
+                        server.globalMultiplier += ((int)Math.Floor(tumbleNo / 5) + 1);
                         //if (server.randomLogRequired)
                         //    dep.ON_MULTIPIER_ADDITION();
                     }
                 }
                 tumbleNo++;
-                //if (server.IsFreeSpins())
-                //    tumble = false;//TODO  Testing
+                // if (server.IsFreeSpins())
+                //tumble = false;//TODO  Testing
                 if (server.randomLogRequired)
                 {
                     dep.PUSH_CURRENT_WIN(tumbleInfo.wins);
@@ -94,13 +94,13 @@ namespace MathSim23
         }
 
 
-        protected bool PutAdditionalWilds(int tumbleNumber)
+        protected bool PutAdditionalWilds(double tumbleNumber)
         {
             if (tumbleNumber > 4)
                 tumbleNumber = 4;//To Adjust according to Weight Table
             WeightLog log;
             //Here 4 number till then we are providing length
-            int wildCount = server.GenerateWeightedRandomNumber(cawData.wildCountValues, tumbleNumber > 0 ? cawData.tumbleWildsWeights[server.currentReelSet * 4 + (tumbleNumber - 1)] : cawData.wildWeights[server.currentReelSet], out log);
+            int wildCount = server.GenerateWeightedRandomNumber(cawData.wildCountValues, tumbleNumber > 0 ? cawData.tumbleWildsWeights[server.currentReelSet * 4 + ((int)tumbleNumber - 1)] : cawData.wildWeights[server.currentReelSet], out log);
             if (wildCount == 0)
                 return false;
             int totalSymbols = slotHeight * numberOfReels;
