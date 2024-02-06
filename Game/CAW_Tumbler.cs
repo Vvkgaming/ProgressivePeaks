@@ -69,7 +69,7 @@ namespace MathSim23
                     tumbles.Add(tumbleInfo);
                     if (server.IsFreeSpins())
                     {
-                        server.globalMultiplier += ((int)Math.Floor(tumbleNo / 5) + 1);
+                        server.globalMultiplier += ((int)Math.Floor(tumbleNo / 3) * 3 + 1);
                         //if (server.randomLogRequired)
                         //    dep.ON_MULTIPIER_ADDITION();
                     }
