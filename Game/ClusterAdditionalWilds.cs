@@ -16,7 +16,7 @@ namespace MathSim23
     {
         private double maxFGMultiplier = 0;//20, 45, 100
         private ClusterAdditionalWildsDI dep;
-        private List<double> fsThreshold = new List<double>() { 15, 30, 80, 120 };// 
+        private List<double> fsThreshold = new List<double>() { 10, 60, 90 };// 15, 30, 80, 120
         protected WildsData wdData;
         protected List<List<List<int>>> reelSetsWOWDSCsList = null;
         private List<int> initialFreeSpins = new List<int>();
@@ -91,18 +91,28 @@ namespace MathSim23
         {
 
             string scatterCounts = "";
+            string awAvgPerTumble = "\nBase     T1    T2    T3    T4    T5    T6";
             for (int i = 0; i < reelStats.Count; i++)
             {
                 scatterCounts += "\n";
+                awAvgPerTumble += "\n";
                 outFile.WriteLine("Reel {1}   {0:p5}", (reelStats[i].details.wins / totalWagers), reelStats[i].name);
                 for (int p = 0; p < reelStats[i].details.scatterCounts.Count; p++)
                     scatterCounts += (double)reelStats[i].details.scatterCounts[p] / (sampleSize) + "  ";
+                for (int j = 0; j < reelStats[i].details.awTotal.Count; j++)
+                {
+                    awAvgPerTumble += reelStats[i].GetAWAvg(j).ToString("#.##") + "     ";
+                }
                 if (onTerminal)
                     Console.WriteLine("Reel {1}   {0:p5}", (reelStats[i].details.wins / totalWagers), reelStats[i].name);
             }
             outFile.WriteLine("\nFG Counts :" + scatterCounts);
+            outFile.WriteLine("\nAW Avg :" + awAvgPerTumble);
             if (onTerminal)
+            {
                 Console.WriteLine(" FG Counts :" + scatterCounts);
+                Console.WriteLine("\nAW Avg :" + awAvgPerTumble);
+            }
             outFile.WriteLine();
         }
         public override void DebugLogSheet(long sampleSize, string diffs)
@@ -275,19 +285,19 @@ namespace MathSim23
                 basePayhits.PushPay(totalWin - scWin, 1);
                 basePayWoCaphits.PushPay(totalWinWoCap - scWin, 1);
             }
-            if (tumbler.totalScatterCount > 2)
-            {
-                if (!IsFreeSpins())
-                {
-                    if (tumbler.totalScatterCount > 5)
-                        tumbler.totalScatterCount = 5;
-                    InitFreeSpins(tumbler.totalScatterCount);
-                    singleFSWins += scWin;
-                    singleFSWinsWoCap += scWin;
-                }
-                else
-                    AwardAdditionalFreeSpins(tumbler.totalScatterCount);
-            }
+            //if (tumbler.totalScatterCount > 2)
+            //{
+            //    if (!IsFreeSpins())
+            //    {
+            //        if (tumbler.totalScatterCount > 5)
+            //            tumbler.totalScatterCount = 5;
+            //        InitFreeSpins(tumbler.totalScatterCount);
+            //        singleFSWins += scWin;
+            //        singleFSWinsWoCap += scWin;
+            //    }
+            //    else
+            //        AwardAdditionalFreeSpins(tumbler.totalScatterCount);
+            //}
             if (IsFreeSpins() || initFS)
             {
                 currentFreeSpin++;

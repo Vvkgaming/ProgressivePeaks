@@ -11,6 +11,8 @@ namespace MathSim23
         public long hitCount;
         public long winHitCount;
         public List<int> scatterCounts;//Like 3FG,4FG,5FG
+        public List<long> awHit;
+        public List<long> awTotal;
     }
     public class ReelWiseStats
     {
@@ -21,6 +23,24 @@ namespace MathSim23
             this.name = name;
             details = new ReelDetails();
             details.scatterCounts = new List<int>() { 0, 0, 0 };
+            details.awHit = new List<long>();
+            details.awTotal = new List<long>();
+            for (int i = 0; i < 7; i++)
+            {
+                details.awTotal.Add(0);
+                details.awHit.Add(0);
+            }
+        }
+
+        public void AdditionaWildData(int tumbleNo,int awCount)
+        {
+            details.awHit[tumbleNo]++;
+            details.awTotal[tumbleNo] += awCount;
+        }
+
+        public double GetAWAvg(int tumble)
+        {
+            return (double)details.awTotal[tumble] / details.awHit[tumble];
         }
         public void AddReelData(double win, int scatterCount = 0)
         {

@@ -156,7 +156,7 @@ namespace MathSim23
         protected List<double> SessionData_Time = new List<double>();
 
         //ReelWise Stats
-        protected List<ReelWiseStats> reelStats = new List<ReelWiseStats>();
+        public List<ReelWiseStats> reelStats = new List<ReelWiseStats>();
         /**Cap Variables**/
         protected int hit1000x = 0, hit5000x = 0, hit10000x = 0;
         protected int capLimit = 10000, capHit = 0;

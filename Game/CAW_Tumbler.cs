@@ -69,7 +69,7 @@ namespace MathSim23
                     tumbles.Add(tumbleInfo);
                     if (server.IsFreeSpins())
                     {
-                        server.globalMultiplier += ((int)Math.Floor(tumbleNo / 3) * 3 + 1);
+                        server.globalMultiplier += ((int)Math.Floor(tumbleNo / 2) * 2 + 1);
                         //if (server.randomLogRequired)
                         //    dep.ON_MULTIPIER_ADDITION();
                     }
@@ -96,13 +96,14 @@ namespace MathSim23
 
         protected bool PutAdditionalWilds(double tumbleNumber)
         {
-            if (tumbleNumber > 4)
-                tumbleNumber = 4;//To Adjust according to Weight Table
+            if (tumbleNumber > 6)
+                tumbleNumber = 6;//To Adjust according to Weight Table
             WeightLog log;
             //Here 4 number till then we are providing length
-            int wildCount = server.GenerateWeightedRandomNumber(cawData.wildCountValues, tumbleNumber > 0 ? cawData.tumbleWildsWeights[server.currentReelSet * 4 + ((int)tumbleNumber - 1)] : cawData.wildWeights[server.currentReelSet], out log);
+            int wildCount = server.GenerateWeightedRandomNumber(cawData.wildCountValues, tumbleNumber > 0 ? cawData.tumbleWildsWeights[server.currentReelSet * 6 + ((int)tumbleNumber - 1)] : cawData.wildWeights[server.currentReelSet], out log);
             if (wildCount == 0)
                 return false;
+            server.reelStats[server.currentReelSet].AdditionaWildData(Math.Min(6, (int)tumbleNumber), wildCount);
             int totalSymbols = slotHeight * numberOfReels;
             // using positions without regular wilds/Scatters positions so that they didnot get overlap by additional Wilds
             List<int> possiblePositions = new List<int>();
