@@ -76,7 +76,7 @@ namespace MathSim23
                 }
                 tumbleNo++;
                 // if (server.IsFreeSpins())
-                //tumble = false;//TODO  Testing
+               // tumble = false;//TODO  Testing
                 if (server.randomLogRequired)
                 {
                     dep.PUSH_CURRENT_WIN(tumbleInfo.wins);
