@@ -285,19 +285,19 @@ namespace MathSim23
                 basePayhits.PushPay(totalWin - scWin, 1);
                 basePayWoCaphits.PushPay(totalWinWoCap - scWin, 1);
             }
-            //if (tumbler.totalScatterCount > 2)
-            //{
-            //    if (!IsFreeSpins())
-            //    {
-            //        if (tumbler.totalScatterCount > 5)
-            //            tumbler.totalScatterCount = 5;
-            //        InitFreeSpins(tumbler.totalScatterCount);
-            //        singleFSWins += scWin;
-            //        singleFSWinsWoCap += scWin;
-            //    }
-            //    else
-            //        AwardAdditionalFreeSpins(tumbler.totalScatterCount);
-            //}
+            if (tumbler.totalScatterCount > 2)
+            {
+                if (!IsFreeSpins())
+                {
+                    if (tumbler.totalScatterCount > 5)
+                        tumbler.totalScatterCount = 5;
+                    InitFreeSpins(tumbler.totalScatterCount);
+                    singleFSWins += scWin;
+                    singleFSWinsWoCap += scWin;
+                }
+                else
+                    AwardAdditionalFreeSpins(tumbler.totalScatterCount);
+            }
             if (IsFreeSpins() || initFS)
             {
                 currentFreeSpin++;
