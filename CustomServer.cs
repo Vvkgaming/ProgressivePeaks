@@ -28,6 +28,14 @@ namespace MathSim23
     /// </summary>
     public class CustomServer
     {
+        //Game Variables
+        public List<int> unlockingThreshold = new List<int>() { 1, 3, 6, 10, 15, 21 };
+        public List<List<int>> reelWiseMulActiveWeights=new List<List<int>>();   
+        public List<int> multiplierValues=new List<int>();  
+        public List<List<int>> bgFGMulWeights=new List<List<int>>();
+
+        //
+
         //Keep it private to make sure in drived class we can have more dependecnies variable dep.
         private CustomServerDI dep;//This dependecey we can create as per our requirement in Drived class 
         protected int slotHeight = 0;
@@ -162,7 +170,7 @@ namespace MathSim23
         protected int capLimit = 10000, capHit = 0;
         protected bool isCapHit = false;
         protected double singleSpinWin = 0, singleSpinWin_WoCap = 0, singleFSWins = 0, singleFSWinsWoCap = 0;
-        private PayoutDataHelper payoutDataHelper;
+        public PayoutDataHelper payoutDataHelper;
 
         /** Buy Feature Variables**/
         protected bool isBuyFeatureOn = false;
@@ -428,7 +436,7 @@ namespace MathSim23
             freeDistribution.Print(freeSpinsSessions, totalWagers);
 
         }
-        
+
         protected virtual void AddReelWiseStats(StreamWriter outFile, bool onTerminal, long sampleSize)
         {
             for (int i = 0; i < reelStats.Count; i++)

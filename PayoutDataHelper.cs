@@ -19,7 +19,7 @@ namespace MathSim23
 
         protected int NormalizeSymbolCountPayIndex(int count, int workingLevel)
         {
-            if (count < 5)
+            if (count < 8)
                 return 0;
 
             switch (workingLevel)

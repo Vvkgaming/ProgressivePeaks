@@ -25,14 +25,14 @@ namespace MathSim23
                 #region Game Specific Changes
                 //TODO need to change Classes name from Game related Classes
                 bool randomLogRequired = false;
-                ClusterAdditionalWildsDI dep = new ClusterAdditionalWildsDI();
-                ClusterAdditionalWildsRandomLogs rndManager = null;
+                ProgressivePeaksServerDI dep = new ProgressivePeaksServerDI();
+                RandomLogManager rndManager = null;
                 if (randomLogRequired)
                 {
-                    rndManager = new ClusterAdditionalWildsRandomLogs(dep);
+                    rndManager = new RandomLogManager(dep);
                     rndManager.Initialization();
                 }
-                ClusterAdditionalWilds server = new ClusterAdditionalWilds(dep);
+                ProgressivePeaksServer server = new ProgressivePeaksServer(dep);
 
                 #endregion
                 long sampleSize = server.Validate(sampleSizeStringParser);

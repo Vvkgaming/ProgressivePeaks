@@ -68,6 +68,7 @@
     <Compile Include="RandomLogVerify\RLog_Manager.cs" />
     <Compile Include="Servers\ScatterPaysServer.cs" />
     <Compile Include="Servers\SplittingSymbolsServer.cs" />
+    <Compile Include="Servers\TumblingScatterServer.cs" />
     <Compile Include="Servers\TumblingClusterServer.cs" />
     <Compile Include="Stats\CumulativeBalanceStats.cs" />
     <Compile Include="Stats\PayHitsStats.cs" />

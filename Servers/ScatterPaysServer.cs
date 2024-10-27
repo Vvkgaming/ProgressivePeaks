@@ -17,14 +17,6 @@ namespace MathSim23
         public override void DebugLogSheet(long sampleSize, string diffs)
         {
             base.DebugLogSheet(sampleSize, diffs);
-            StreamWriter outFile = new StreamWriter(dep.TXTFILE + dep.GAME_NAME + ".txt");
-            AddBasicStats(outFile, sampleSize);
-            outFile.WriteLine();
-            AddReelWiseStats(outFile, true, sampleSize);
-            outFile.WriteLine();
-            PrintCapLimits(outFile, sampleSize);
-            outFile.WriteLine();
-            AddHistrogram(outFile, sampleSize);
         }
 
         protected override void ComputeWins()
