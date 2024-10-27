@@ -1,0 +1,65 @@
+
+# Game Design Document (GDD)
+
+## Game Title: [Insert Game Title]
+
+---
+
+### 1. Overview
+This document outlines the core mechanics, features, and rules of the game. The game utilizes a 6x6 reel window with cascading mechanics, cluster pays, and special bonus features such as the **WildBurst Feature** and the **Free Game Feature**.
+
+---
+
+### 2. Game Mechanics
+
+#### Base Game
+- **Reel Window:** The game grid is 6x6, using a cluster pay system.
+- **Cascade Mechanism:** Cascades will continue until no new winning clusters are formed. Winning clusters cause the symbols to disappear, triggering the tumble of new symbols.
+- **Reel Sets:** Two base reel sets are used in the base game, selected by consulting the **Reel Weights Tab**.
+- **Tumbling Mechanic:** After each win, the symbols tumble into place based on weights from the **Tumbling ReelSets** tab.
+- **WildBurst Feature:** This feature may or may not be triggered during normal gameplay based on weighted decisions in the **Weight Tables**.
+
+#### WildBurst Feature
+- **Wild Draws:** Wild symbols may be randomly drawn onto the window (such that there is no override over wild or scatter symbols), depending on a decision.
+- **Decision Logic:** After the window is drawn from either the "Reel Sets" or "Tumbling ReelSets," a decision is made whether additional wilds (WildBurst) should be placed.
+- **Wild Count:** The number of wild symbols is determined based on data from the **Weight Tables**, considering the selected Reel Sets and tumble count.
+
+#### Free Game
+- **Free Spin Reward:**
+  - 5 or more scatter symbols: 30 free spins.
+  - 4 scatter symbols: 20 free spins.
+  - 3 scatter symbols: 10 free spins.
+  
+- **Free Spin Types:**
+  - **Super Free Spin:** The game uses the **Super FG ReelSet** throughout the session. It is determined at the start of the Free Spins session by consulting the **FG Selection** table on the **Weight Tables** tab.
+  - **Normal Free Spin:** For normal spins, the reel weights from the **FG A ReelSet** are selected.
+
+- **Win Assessment:** During a normal Free Spin, the game assesses wins against a threshold and selects an appropriate reelset (A, B, C, or D) from the **ReelSet Weights Tab**.
+  
+- **Multiplier:** 
+  - A spin-based multiplier is applied after each tumble. The multiplier resets to 1 at the start of each free spin and increases based on the tumble count.
+  - Multiplier increments are based on the **Multiplier Table** and corresponding reel sets from the **Weight Table**.
+
+- **Retriggers:**
+  - Free spins can be retriggered by landing additional scatter symbols.
+  - 3 scatters: 10 more free spins.
+  - 4 scatters: 20 more free spins.
+  - 5 or more scatters: 30 more free spins.
+
+---
+
+### 3. Additional Features
+- **Wild Symbol Functionality:** Wild symbols are central to the gameplay, often appearing through the **WildBurst Feature** and helping complete cluster combinations.
+- **Scatter Symbols:** Scatters trigger the **Free Game** feature and allow for retriggers.
+
+---
+
+### 4. Technical Details
+- **Reel Set Management:** All reel-related behaviors are driven by the tables stored in the **ReelSet Weights**, **Tumbling ReelSets**, and **Multiplier Table**.
+- **Randomization & Weights:** The game's outcomes are influenced by weighted randomization, ensuring a balance between chance and structured outcomes.
+
+---
+
+### 5. Conclusion
+This document outlines the core mechanics of the game, focusing on the base gameplay, wild mechanics, and the free spin features. For further technical implementation, the weights and rules can be consulted from the corresponding tabs (ReelSets, Tumbling ReelSets, FG Selection, and Weight Tables).
+
