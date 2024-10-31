@@ -69,7 +69,7 @@
     <Compile Include="Servers\ScatterPaysServer.cs" />
     <Compile Include="Servers\SplittingSymbolsServer.cs" />
     <Compile Include="Servers\TumblingScatterServer.cs" />
-    <Compile Include="Servers\TumblingClusterServer.cs" />
+    <Compile Include="Servers\TumblingScatterPayServer.cs" />
     <Compile Include="Stats\CumulativeBalanceStats.cs" />
     <Compile Include="Stats\PayHitsStats.cs" />
     <Compile Include="Stats\ReelWiseStats.cs" />
@@ -88,6 +88,7 @@
     <None Include="App.config" />
     <None Include="packages.config" />
     <None Include="ProgressivePeaks.xlsx" />
+    <None Include="ProgressivePeaks_V1.0.xlsx" />
   </ItemGroup>
   <ItemGroup>
     <Content Include=".gitignore" />

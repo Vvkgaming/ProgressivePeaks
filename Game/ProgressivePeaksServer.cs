@@ -1,5 +1,4 @@
 ﻿
-
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -7,13 +6,13 @@ using Excel = Microsoft.Office.Interop.Excel;
 
 namespace MathSim23
 {
-    public class ProgressivePeaksServer : TumblingScatterServer
+    public class ProgressivePeaksServer : TumblingScatterPayServer
     {
         private ProgressivePeaksServerDI dep;
-        private List<int> bgSelectionWeights = new List<int>();
         public ProgressivePeaksServer(ProgressivePeaksServerDI dep) : base(dep)
         {
             this.dep = dep;
+            fsThreshold = new List<double>() { };// 10, 140
         }
 
         public override void ParseXLSX()
@@ -37,95 +36,28 @@ namespace MathSim23
             xlFile.Activate();
             Excel.Range range;
             object[,] values;
-
-            range = xlApp.get_Range("BG_Reel_Selection");
+            range = xlApp.get_Range("MultiplierWeights_BG");
             values = (object[,])range.Value2;
-            for (int i = 0; i < values.GetLength(0); i++)
+            for (int i = 0; i < values.GetLength(1); i++)
             {
-                bgSelectionWeights.Add(Convert.ToInt32(values[i + 1, 1]));
-            }
-            range = xlApp.get_Range("MultiplierValues");
-            values = (object[,])range.Value2;
-            for (int i = 0; i < values.GetLength(0); i++)
-            {
-                multiplierValues.Add(Convert.ToInt32(values[i + 1, 1]));
-            }
-            range = xlApp.get_Range("MultiplierActivationWeights");
-            values = (object[,])range.Value2;
-            int hLength = values.GetLength(1);
-            int VLength = values.GetLength(0);
-            for (int i = 0; i < hLength; i++)
-            {
-                reelWiseMulActiveWeights.Add(new List<int>());
-                for (int j = 0; j < VLength; j++)
+                multiplierWeightsBG.Add(new List<int>());
+                for (int j = 0; j < values.GetLength(0); j++)
                 {
-                    reelWiseMulActiveWeights[i].Add(Convert.ToInt32(values[j + 1, i + 1]));
-                }
-            }
-            range = xlApp.get_Range("BG_MultiplierWeights");
-            values = (object[,])range.Value2;
-            hLength = values.GetLength(1);
-            VLength = values.GetLength(0);
-            for (int i = 0; i < hLength; i++)
-            {
-                bgFGMulWeights.Add(new List<int>());
-                for (int j = 0; j < VLength; j++)
-                {
-                    bgFGMulWeights[i].Add(Convert.ToInt32(values[j + 1, i + 1]));
-                }
-            }
-            range = xlApp.get_Range("FG_MultiplierWeights");
-            hLength = values.GetLength(1);
-            VLength = values.GetLength(0);
-            int offset = bgFGMulWeights.Count;
-            for (int i = 0; i < hLength; i++)
-            {
-                bgFGMulWeights.Add(new List<int>());
-                for (int j = 0; j < VLength; j++)
-                {
-                    bgFGMulWeights[i + offset].Add(Convert.ToInt32(values[j + 1, i + 1]));
+                    multiplierWeightsBG[i].Add(Convert.ToInt32(values[j + 1, i + 1]));
                 }
             }
 
+            range = xlApp.get_Range("MultiplierWeights_FG");
+            values = (object[,])range.Value2;
+            for (int i = 0; i < values.GetLength(1); i++)
+            {
+                multiplierWeightsFG.Add(new List<int>());
+                for (int j = 0; j < values.GetLength(0); j++)
+                {
+                    multiplierWeightsFG[i].Add(Convert.ToInt32(values[j + 1, i + 1]));
+                }
+            }
         }
-
-        public override List<WinLineInfo> ComputeAnyWaysWins()
-        {
-            List<WinLineInfo> betLines = new List<WinLineInfo>();
-            List<List<int>> winningPositions = new List<List<int>>();
-            for (int i = 0; i < (dep.symbols.Length - 3); i++)
-            {
-                betLines.Add(new WinLineInfo());
-                betLines[i].Id = i + 1;
-                betLines[i].containsWild = false;
-                betLines[i].dominatingSymbol = i + 3;
-                winningPositions.Add(new List<int>());
-            }
-
-            for (int i = 0; i < (slotHeight * numberOfReels); i++)
-            {
-                int pos = i;
-                int reelIdx = pos % numberOfReels;
-                int reelPosIdx = pos / numberOfReels;
-                int symbol = GetSymbolFromReel(reelPosIdx, reelIdx);
-                if (symbol >= 3)
-                    winningPositions[symbol - 3].Add(pos);
-            }
-
-            for (int i = 0; i < (dep.symbols.Length - 3); i++)
-                betLines[i].Positions = winningPositions[i].ToArray();
-            List<WinLineInfo> lineWins = new List<WinLineInfo>();
-            foreach (WinLineInfo wli in betLines)
-            {
-                if (wli.Positions.Length >= dep.ANYWAYS_MIN_SYMBOLSTOWIN && payoutDataHelper.GetPay(wli.dominatingSymbol, wli.Positions.Length, 1) > 0)
-                {
-                    lineWins.Add(wli);
-                }
-            }
-
-            return lineWins;
-        }
-
 
         public override void DebugLogSheet(long sampleSize, string diffs)
         {
@@ -135,9 +67,78 @@ namespace MathSim23
             outFile.WriteLine();
             AddReelWiseStats(outFile, true, sampleSize);
             outFile.WriteLine();
+            DebugAndWriteStats("Avg. Tumbling in BG " + (baseTumblingCount / baseTumblingTriggerCount).ToString("0.00"), outFile);
+            DebugAndWriteStats("Multiplier Odds in BG " + (sampleSize / mulBgHit).ToString("0.00"), outFile);
+            outFile.WriteLine();
+            outFile.WriteLine();
+            DebugAndWriteStats("Avg. Tumbling in FG " + (freeTumblingCount / freeTumblingTriggerCount).ToString("0.00"), outFile);
+            DebugAndWriteStats("Multiplier Odds in FG " + (totalfsSpins / mulFgHit).ToString("0.00"), outFile);
             PrintCapLimits(outFile, sampleSize);
             outFile.WriteLine();
             AddHistrogram(outFile, sampleSize);
+        }
+
+        private void DebugAndWriteStats(string msg, StreamWriter outFile)
+        {
+            outFile.WriteLine(msg);
+            Console.WriteLine(msg);
+        }
+
+        public override void InitGame(bool onRandomLog, long sampleSize)
+        {
+            base.InitGame(onRandomLog, sampleSize);
+            tumbler = new PP_Tumbler(this.numberOfReels, this.slotHeight, this.EMPTY_ID, new List<string>(), this, dep);
+            payoutDataHelper = new PayoutDataHelper(payoutData);
+        }
+
+        public override List<WinLineInfo> ComputeAnyWaysWins(int unBlockedReels = 0)
+        {
+            //TODO need to manage this for blocking and unblcking effect
+            int unBlockedReel = unBlockedReels;//starting from  
+            int totalPayableSymbols = 9;//Except Wild and Scatter
+            List<WinLineInfo> betLines = new List<WinLineInfo>();
+            List<List<int>> winningPositions = new List<List<int>>();
+            for (int i = 0; i < totalPayableSymbols; i++)
+            {
+                betLines.Add(new WinLineInfo());
+                betLines[i].Id = i + 1;
+                betLines[i].containsWild = false;
+                betLines[i].dominatingSymbol = i + 3;
+                winningPositions.Add(new List<int>());
+            }
+
+            for (int i = 0; i < (this.slotHeight * this.numberOfReels); i++)
+            {
+                int pos = i;
+                int reelIdx = pos % numberOfReels;
+                int reelPosIdx = pos / numberOfReels;
+                int symbol = GetSymbolFromReel(reelPosIdx, reelIdx);
+                if (symbol >= 3 && symbol < 12 && (reelPosIdx >= 1 || (reelPosIdx == 0 && reelIdx < unBlockedReel)))
+                    winningPositions[symbol - 3].Add(pos);
+            }
+
+            for (int i = 0; i < totalPayableSymbols; i++)
+                betLines[i].Positions = winningPositions[i].ToArray();
+            List<WinLineInfo> lineWins = new List<WinLineInfo>();
+            foreach (WinLineInfo wli in betLines)
+            {
+                double temp = payoutDataHelper.GetPay(wli.dominatingSymbol, wli.Positions.Length, 1);
+                if (wli.Positions.Length >= 8 && temp > 0)
+                {
+                    wli.win = temp;
+                    if (!IsFreeSpins())
+                    {
+                        baseDistribution.PushData(wli.dominatingSymbol, (wli.Positions.Length - 1), wli.win);
+                    }
+                    else
+                    {
+                        freeDistribution.PushData(wli.dominatingSymbol, (wli.Positions.Length - 1), wli.win);
+                    }
+                    lineWins.Add(wli);
+                }
+            }
+
+            return lineWins;
         }
 
         public override void CalculateSpinResponse()
@@ -165,13 +166,18 @@ namespace MathSim23
                 }
             }
             WeightLog log;
-            ChangeReelSet(GenerateWeightedRandomNumber(null, bgSelectionWeights, out log));
-            if (randomLogRequired)
-                dep.PUSH_REEL_SETS(new WeightLog(currentReelSet, 0));//0 means no weight
+            //isFsMultLimitReached = globalMultiplier >= 15;
+            if (!IsFreeSpins())
+                ChangeReelSet(GenerateWeightedRandomNumber(null, baseReelSelectionWeights, out log));
+            else
+            {
+                int index = GetFSSelectionIndex(fsThreshold);
+                ChangeReelSet(GenerateWeightedRandomNumber(null, freeReelSelectionWeights[index], out log) + 3);
+            }
             GenerateStopPositions();
             screenSymbols = ComputeScreenSymbols(currentReelSymbols);
             if (randomLogRequired)
-                dep.ADD_DETAILS(screenSymbols, IsFreeSpins());
+                dep.PUSH_REEL_SETS(log);
             tumbles = tumbler.Do(true, reelSetsList[currentReelSet], IsFreeSpins(), 1);
             if (tumbles.Count > 0)
             {
@@ -189,8 +195,23 @@ namespace MathSim23
             totalWinWoCap = 0;
             totalWin = tumbler.GetWins(tumbles);
             totalWinWoCap = totalWin;
-            reelStats[currentReelSet].AddReelData(totalWin);
             int scattersOnScreen = tumbler.totalScatterCount;
+            if (!IsFreeSpins())
+                scattersOnScreen = GenerateWeightedRandomNumber(null, new List<int>() { 783, 150, 67 }, out log) + 4;
+            reelStats[currentReelSet].AddReelData(totalWin, scattersOnScreen);
+            double scWin = ComputeScatterWins(scattersOnScreen);
+            if (scWin > 0)
+            {
+                if (!IsFreeSpins())
+                {
+                    baseDistribution.PushData(1, scattersOnScreen - 1, scWin);
+                }
+                else
+                {
+                    freeDistribution.PushData(1, scattersOnScreen - 1, scWin);
+                }
+            }
+            totalSCWins += scWin;
             singleSpinWin_WoCap += totalWin;
             CapLimit();
             if (IsFreeSpins())
@@ -205,16 +226,21 @@ namespace MathSim23
             singleSpinWin += totalWin;
             if (!IsFreeSpins())
             {
-                TotalPays_BGLines.Push(totalWin, true);
-                basePayhits.PushPay(totalWin, 1);
-                basePayWoCaphits.PushPay(totalWinWoCap, 1);
+                TotalPays_BGLines.Push(totalWin - scWin, true);
+                basePayhits.PushPay(totalWin - scWin, 1);
+                basePayWoCaphits.PushPay(totalWinWoCap - scWin, 1);
             }
-            //if (scattersOnScreen > 2)
-            //    if (!IsFreeSpins())
-            //        InitFreeSpins(scattersOnScreen);
-            //    else
-            //        AwardAdditionalFreeSpins(scattersOnScreen);
-
+            if (scattersOnScreen > 2)
+            {
+                if (!IsFreeSpins() && scattersOnScreen > 3)
+                {
+                    InitFreeSpins(scattersOnScreen);
+                    singleFSWins += scWin;
+                    singleFSWinsWoCap += scWin;
+                }
+                else if (IsFreeSpins())
+                    AwardAdditionalFreeSpins(scattersOnScreen);
+            }
             if (IsFreeSpins() || initFS)
             {
                 currentFreeSpin++;
@@ -283,7 +309,10 @@ namespace MathSim23
             if (IsFreeSpins())
             {
                 if (currentFreeSpin == 1)
-                    baseWins += totalWin;
+                {
+                    baseWins += totalWin - scWin;
+                    fsWins += scWin;
+                }
                 else
                     fsWins += totalWin * freeSpinsCurrentMultiplier;
             }
@@ -307,11 +336,26 @@ namespace MathSim23
                 if (singleSpinWin_WoCap >= (10000 * bet))
                     hit10000x++;
             }
-            if (randomLogRequired)
-            {
-                dep.PUSH_CURRENT_WIN(totalWin);
-                dep.ON_NEW_ROUND(false);
-            }
         }
+        protected override void AwardAdditionalFreeSpins(int numberOfScatters)
+        {
+            maxFreeSpins += 5;
+            additionalFS++;
+        }
+
+        protected override void InitFreeSpins(int numberOfScatters)
+        {
+            initFS = true;
+            currentFreeSpin = 0;
+            maxFreeSpins = 10;
+            freeSpinsCurrentMultiplier = 1;
+            freeSpinsTotalMultiplier = 1;
+            freeSpinCurrentWin = 0;
+            freeSpinTotalWinMultiplied = 0;
+            globalMultiplier = 0;
+            freeSpinsSessions++;
+            fsInitWin = totalWin;
+        }
+
     }
 }

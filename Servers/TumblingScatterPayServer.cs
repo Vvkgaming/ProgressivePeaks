@@ -8,10 +8,10 @@ using System.Collections.Generic;
  */
 namespace MathSim23
 {
-    public class TumblingClusterServer : ClusterServer
+    public class TumblingScatterPayServer : ScatterPaysServer
     {
         private CustomServerDI dep;
-        public TumblingClusterServer(CustomServerDI dep) : base(dep)
+        public TumblingScatterPayServer(CustomServerDI dep) : base(dep)
         {
             this.dep = dep;
         }
@@ -31,7 +31,7 @@ namespace MathSim23
 
         protected virtual void InitializeTumbler()
         {
-            tumbler = new Tumbler(this.numberOfReels, this.slotHeight, this.EMPTY_ID, new List<string>(), this,this.dep);
+            tumbler = new Tumbler(this.numberOfReels, this.slotHeight, this.EMPTY_ID, new List<string>(), this, this.dep);
         }
 
         public override void CalculateSpinResponse()

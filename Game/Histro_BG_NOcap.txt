@@ -1,0 +1,899 @@
+using UnityEngine;
+using System.Collections;
+using System.Collections.Generic;
+using System.Xml;
+using ServerConnector;
+using System.Linq;
+
+public class OfflineServer_ProgressiveCount : OfflineServer
+{
+    protected Tumbler tumbler = null;
+    protected int EMPTY_ID = 20;
+    List<List<int>> landed = new List<List<int>>();
+    public List<TumbleInfo> tumbles = new List<TumbleInfo>();
+    public PayoutDataHelper payoutDataHelper = null;
+    protected int workingLevel = 1;
+    protected int bgReelSelectionIndex = 14;
+    /*Debugging Variable*/
+
+    /*Stats Variable*/
+    private int baseTumblingCount = 0, baseTumblingTriggerCount = 0;
+    private int freeTumblingCount = 0, freeTumblingTriggerCount = 0;
+    public double baseScatterWins = 0, normalBaseWins = 0, freeScatterWins = 0;
+
+    private int totalFsInAllSessions = 0, maxFsInASession = 0;
+    private double currentTumbleScatterWin = 0;
+
+    WeightedRandomNumber baseReelPicker = null;
+    WeightedRandomNumber anteBaseReelPicker = null;
+
+    /*Ante Variables*/
+    public bool activateAnte = false;
+    protected double anteMultiplier = 1;
+    public UILabel anteLabel;
+
+    //Buy
+    public bool IsBuySimulationOn = false;
+    WeightedRandomNumber scatterPicker = null;
+
+
+    private int maxTumble = 0;
+    int[] counter = new int[100];
+
+    protected override void Start()
+    {
+        base.Start();
+        XT.RegisterCallbackEvent(Vars.Evt_Internal_BetChanged, ChangeBet);
+
+        if (activateAnte)
+        {
+            isAnte = activateAnte;
+            ChangeBet();
+        }
+    }
+
+    protected override void TestGameRTP(int sampleSize)
+    {
+        System.DateTime startTime = System.DateTime.Now;
+        base.TestGameRTP(sampleSize);
+        System.TimeSpan timeDiff = System.DateTime.Now.Subtract(startTime);
+        Debug.LogError("<color=red>Simulation Time=</color>" + timeDiff.ToString());
+
+        string dataSheet = "\n";
+        double baseGameRTP = (baseWins / totalWagers) * 100;
+        double fsRTP = ((fsWins) / totalWagers) * 100;
+        double normalBaseRtp = ((normalBaseWins) / totalWagers) * 100;
+        double scatterBGRTP = ((baseScatterWins) / totalWagers) * 100;
+        double scatterFSRTP = ((freeScatterWins) / totalWagers) * 100;
+
+
+        dataSheet += "\n" + version;
+        dataSheet += "\n\nProgressive Count\n";
+        dataSheet += totalNumberOfSpinsSIMULATEDinBasegame + "\n\n\n";
+        dataSheet += (baseGameRTP + fsRTP) + "\n\n" + totalWagers + "\n" + string.Format("{0:N2}", totalWins) + "\n\n";
+        dataSheet += baseGameRTP + "\n" + baseWins + "\n" + (totalNumberOfSpinsSIMULATEDinBasegame / spinsWithWin) + "\n" + ((double)baseTumblingCount / baseTumblingTriggerCount) + "\n\n";
+        dataSheet += normalBaseRtp + "\n" + normalBaseWins + "\n\n" + scatterBGRTP + "\n" + baseScatterWins + "\n\n";
+        dataSheet += (totalNumberOfSpinsSIMULATEDinBasegame / freeSpinsSessions) + "\n" + fsWins + "\n" + fsRTP + "\n" + freeSpinsSessions + "\n" + (fsWins / (freeSpinsSessions * lines * coinValue)) + "\n";
+        dataSheet += ((double)freeTumblingCount / freeTumblingTriggerCount) + "\n" + ((double)totalFsInAllSessions / freeSpinsSessions) + "\n" + maxFsInASession + "\n" + (totalNumberOfSpinsSIMULATEDinBasegame / additionalFS) + "\n" + additionalFS + "\n";
+        dataSheet += scatterFSRTP;
+        Debug.Log("DataSheet : " + dataSheet);
+
+        string log = "Counter Hits";
+        for (int i = 0; i < counter.Length; i++)
+        {
+            log += "\n" + counter[i];
+        }
+        Debug.LogError(log);
+    }
+    protected override void ParseConfig()
+    {
+        base.ParseConfig();
+        XmlDocument config = new XmlDocument();
+        config.LoadXml(configFile.ToString());
+        XmlNodeList multiplierOptions = config.SelectNodes("*/multiplier_options/*");
+        for (int i = 0; i < multiplierOptions.Count; i++)
+        {
+            gameValuesAndWeights.Add(new List<int>());
+            string[] values = multiplierOptions[i].Attributes["values"].Value.Split(',');
+            for (int j = 0; j < values.Length; j++)
+            {
+                gameValuesAndWeights[gameValuesAndWeights.Count - 1].Add(int.Parse(values[j]));
+            }
+        }
+
+        //Game Multiplier parsing
+        XmlNodeList reelSetting = config.SelectNodes("*/reel_picker/*");
+        baseReelPicker = ParseWeightedRandomNumberFromNode(reelSetting[0]);
+        anteBaseReelPicker = ParseWeightedRandomNumberFromNode(reelSetting[1]);
+
+        XmlNodeList multiChanceSettings = config.SelectNodes("*/multiplier/baseMultiplierChancePicker/*");
+        XmlNodeList baseMultiSettings = config.SelectNodes("*/multiplier/baseMultiplierPicker/*");
+        XmlNodeList freeMultiSettings = config.SelectNodes("*/multiplier/freeMultiplierPicker/*");
+        XmlNodeList antefreeMultiSettings = config.SelectNodes("*/multiplier/ante_freeMultiplierPicker/*");
+        XmlNodeList buyfreeMultiSettings = config.SelectNodes("*/multiplier/buy_freeMultiplierPicker/*");
+        baseMultiplierChancePicker = new List<WeightedRandomNumber>();
+        baseReelMultiplierPicker=ParseWeightedRandomNumberFromNode(baseMultiSettings[0]);
+        anteReelMultiplierPicker = ParseWeightedRandomNumberFromNode(baseMultiSettings[1]);
+
+        freeReelMultiplierPicker = new List<WeightedRandomNumber>();
+        antefreeReelMultiplierPicker = new List<WeightedRandomNumber>();
+        buyfreeReelMultiplierPicker = new List<WeightedRandomNumber>();
+        for (int i = 0; i < numberOfReels; i++)
+        {
+            baseMultiplierChancePicker.Add(ParseWeightedRandomNumberFromNode(multiChanceSettings[i]));           
+            freeReelMultiplierPicker.Add(ParseWeightedRandomNumberFromNode(freeMultiSettings[i]));
+            antefreeReelMultiplierPicker.Add(ParseWeightedRandomNumberFromNode(antefreeMultiSettings[i]));
+            buyfreeReelMultiplierPicker.Add(ParseWeightedRandomNumberFromNode(buyfreeMultiSettings[i]));
+        }
+        XmlNodeList scriptSettings = config.SelectNodes("*/script_picker/*");
+        scriptPicker = new List<WeightedRandomNumber>();
+        for (int i = 0; i < 3; i++)
+        {
+            scriptPicker.Add(ParseWeightedRandomNumberFromNode(scriptSettings[i]));
+        }
+        XmlNodeList scatterSettings = config.SelectNodes("*/scatter_picker/*");
+        scatterPicker = ParseWeightedRandomNumberFromNode(scatterSettings[0]);
+
+        payoutDataHelper = new PayoutDataHelper(payoutData);
+        XT.SetBool(Vars.SpinStageAllowed, true);
+        XT.SetObject(PayingSymbolVars.PayingSymbols, new List<PayingSymbol>());
+        tumbler = new Tumbler(this.numberOfReels, this.slotHeight, this.EMPTY_ID, new List<string>(), this);
+    }
+    protected override string GenerateSpinResponse()
+    {
+        //this.isFsDebug = !this.IsFreeSpins() ? true : false;
+        responseString = "";
+
+        currentTumbleScatterWin = 0;
+        if (!IsFreeSpins() && gameTumblingState == GameTumblingState.Normal)
+        {
+
+            if (!simulationMode)
+            {
+                totalNumberOfSpinsPLAYEDinBasegame++;           
+            }
+            else
+            {
+                totalNumberOfSpinsSIMULATEDinBasegame++;
+                isPurchase = IsBuySimulationOn ? true : false;
+            }
+
+        }
+        if (!simulationMode)
+        {
+            coinValue = XT.GetDouble(Vars.BetDisplayed);
+            numberOfSpinsLabel.text = "Spin #: " + totalNumberOfSpinsPLAYEDinBasegame;
+        }
+        if (!IsFreeSpins() && gameTumblingState == GameTumblingState.Normal)
+        {
+            if (simulationMode)
+            {
+                if (runFGSessionsHR)
+                {
+                    balance -= coinValue * lines * (isPurchase ? 100 : anteMultiplier);
+                }
+                totalWagers += coinValue * lines * (isPurchase ? 100 : anteMultiplier);
+            }
+            else
+            {
+                balance -= coinValue * lines * (isPurchase ? 100 : anteMultiplier);
+            }
+        }
+
+        if (!simulationMode)
+        {
+            AddParameterToResponse(GameProtocolDictionary.Actions.doSpin + ID_DELIMITER, true);
+            AddParameterToResponse(GameProtocolDictionary.coin + "=" + string.Format("{0:N2}", coinValue), false);
+            AddParameterToResponse(GameProtocolDictionary.balance + "=" + string.Format("{0:N2}", balance), false);
+            AddParameterToResponse(GameProtocolDictionary.line + "=" + lines, false);
+            AddParameterToResponse(GameProtocolDictionary.slotHeight + "=" + slotHeight, false);
+            AddParameterToResponse("sver=5&b=0", false);
+            AddParameterToResponse(GameProtocolDictionary.index + "=" + index, false);
+            AddParameterToResponse(GameProtocolDictionary.counter + "=" + 2 * index, false);
+        }
+
+
+        int gameTypeInt = 0;
+        if (IsFreeSpins())
+        {
+            gameTypeInt = 1;
+        }
+        else
+        {
+            gameTypeInt = 0;
+        }
+
+        if (gameTumblingState == GameTumblingState.Normal)
+        {
+            multiplierPerSpin = 1;
+            //ChangeReelSet(IsFreeSpins() ? 3 : isFsDebug ? 0 : GenerateWeightedRandomNumber(gameValuesAndWeights[bgReelSelectionIndex], gameValuesAndWeights[bgReelSelectionIndex + 1]));
+             int reelId = !IsFreeSpins() ?(!isAnte?(isPurchase?8:baseReelPicker.Generate()):anteBaseReelPicker.Generate()) : IsScriptedFsON ? 4 : 3; //(globalMultiplier > 15 ? 4 : 3);
+
+            IsFsMultLimitReached = (globalMultiplier >= 15);
+
+            //IncreaseCounter(0, reelId+1, IsFreeSpins());
+            ChangeReelSet(reelId);
+
+            GenerateStopPositions(false);
+            screenSymbols = ComputeScreenSymbols(currentReelSymbols);
+
+            if (isPurchase && !IsFreeSpins())
+            {
+                int noOFScatter =scatterPicker.Generate();
+                for (int reel = 0; reel < noOFScatter; reel++)
+                {
+                    screenSymbols[reel][1] = 1;
+                }
+            }
+
+            //CustomeSymbols();
+        }
+
+        if (simulationMode)
+        {
+            if (baseGamePayoutDistribution && !IsFreeSpins())
+                BaseGamePayoutDistribution();
+        }
+        else
+        {
+            landed = CopySymbols(screenSymbols);
+        }
+        if (gameTumblingState == GameTumblingState.Normal)
+        {
+            tumbles = tumbler.Do(simulationMode, reelSetsList[currentReelSet], IsFreeSpins(), gameTypeInt);
+            // Debug.LogError("tumbles.Count " + tumbles.Count);
+            if (tumbles.Count > 0)
+            {
+                maxTumble = Mathf.Max(maxTumble, tumbles.Count);
+                if (IsFreeSpins())
+                {
+                    freeTumblingTriggerCount++;
+                    freeTumblingCount += tumbles.Count;
+                }
+                else
+                {
+                    baseTumblingTriggerCount++;
+                    baseTumblingCount += tumbles.Count;
+                }
+            }
+        }
+
+        if (simulationMode)
+        {
+            totalWin = tumbler.GetWins(tumbles);
+            if (!IsFreeSpins())
+                normalBaseWins += totalWin;
+        }
+        else
+        {
+            totalWin = 0;
+            if (tumbles.Count > 0 && currentTumblingCounter < tumbles.Count)
+            {
+                //examble total tumbles 5
+                //currentTumblingCounter------0--------1------2------3-------4
+                gameTumblingState = GameTumblingState.Tumbling;
+                screenSymbols = tumbles[currentTumblingCounter].merged;
+                totalWin += tumbles[currentTumblingCounter].wins;
+                if (!simulationMode)
+                    XT.SetObject("MultipliersVisual", tumbles[currentTumblingCounter].multipliersBeforeDroping);
+                currentTumblingCounter++;
+
+                //currentTumblingCounter--------1--------2------3--------4-------5
+            }
+            else
+            {
+                if (tumbles.Count > 0 && !simulationMode)
+                    XT.SetObject("MultipliersVisual", tumbles[tumbles.Count - 1].multipliers);
+                totalWin = tumbler.GetWins(tumbles);
+                currentTumblingCounter = 0;
+                gameTumblingState = GameTumblingState.Normal;
+
+            }
+        }
+
+
+        string tmp = "";
+        for (int i = 0; i < slotHeight; i++)
+        {
+            for (int j = 0; j < numberOfReels; j++)
+            {
+                if (simulationMode)
+                {
+                    tmp += screenSymbols[j][i] + ((i == slotHeight - 1) && (j == numberOfReels - 1) ? "" : ",");
+                }
+                else
+                {
+                    tmp += landed[j][i] + ((i == slotHeight - 1) && (j == numberOfReels - 1) ? "" : ",");
+                }
+
+                //    if (screenSymbols[j][i] == 1) { scattersOnScreen++; }
+            }
+        }
+
+
+        if (simulationMode)
+        {
+            ComputeScatterWins(tumbler.totalScatterCount);
+            if (!IsFreeSpins())
+            {
+                if (totalWin > 0)
+                {
+                    spinsWithWin++;
+                }
+            }
+            if (tumbler.totalScatterCount >= 3)
+            {
+                if (!IsFreeSpins() && tumbler.totalScatterCount >= 4)
+                {
+                    InitFreeSpins(tumbler.totalScatterCount);
+                }
+                else if (IsFreeSpins())
+                {
+                    AwardAdditionalFreeSpins(tumbler.totalScatterCount);
+                }
+            }
+
+        }
+        else
+        {
+            if (gameTumblingState == GameTumblingState.Normal)
+            {
+                ComputeScatterWins(tumbler.totalScatterCount);
+            }
+            if (!IsFreeSpins())
+            {
+                if (totalWin > 0 && currentTumblingCounter == 0)
+                {
+                    spinsWithWin++;
+                }
+            }
+
+            if (currentTumblingCounter == 0)
+            {
+                if (tumbler.totalScatterCount >= 3)
+                {
+                    if (!IsFreeSpins() && tumbler.totalScatterCount >= 4)
+                    {
+                        InitFreeSpins(tumbler.totalScatterCount);
+                    }
+                    else if (IsFreeSpins())
+                    {
+                        AwardAdditionalFreeSpins(tumbler.totalScatterCount);
+                    }
+                }
+            }
+        }
+
+        if (totalWin >= (5000 * coinValue * lines * anteMultiplier))
+        {
+            totalWin = 5000 * coinValue * lines * anteMultiplier;
+        }
+
+        if (IsFreeSpins())
+        {
+            if (freeSpinTotalWin + totalWin >= 5000 * coinValue * lines * anteMultiplier)
+            {
+                totalWin = 5000 * coinValue * lines * anteMultiplier - freeSpinTotalWin;
+            }
+            if (freeSpinTotalWin >= 5000 * coinValue * lines * anteMultiplier)
+            {
+                totalWin = 0;
+            }
+        }
+
+        if (IsFreeSpins() || initFS)
+        {
+            if (simulationMode)
+            {
+                freeSpinTotalWin += totalWin;
+                freeSpinCurrentWinMultiplied += totalWin;
+                currentFreeSpin++;
+            }
+            else
+            {
+                if (currentTumblingCounter > 0 || currentTumbleScatterWin > 0)
+                {
+                    freeSpinTotalWin += totalWin;
+                    freeSpinCurrentWinMultiplied += totalWin;
+                }
+                if (currentTumblingCounter == 0)
+                {
+                    currentFreeSpin++;
+                }
+                AddParameterToResponse(GameProtocolDictionary.freeSpinCurrentNumber + "=" + currentFreeSpin, false);
+                if (currentFreeSpin <= maxFreeSpins)
+                {
+                    AddParameterToResponse(GameProtocolDictionary.freeSpinCurrentMultiplier + "=" + freeSpinsCurrentMultiplier, false);
+                    AddParameterToResponse(GameProtocolDictionary.freeSpinMaxNumber + "=" + maxFreeSpins, false);
+                    AddParameterToResponse(GameProtocolDictionary.freeSpinCurrentWin + "=" + string.Format("{0:N2}", freeSpinCurrentWinMultiplied), false);
+                    AddParameterToResponse(GameProtocolDictionary.freeSpinCurrentWinMultiplied + "=" + string.Format("{0:N2}", freeSpinCurrentWinMultiplied), false);
+                }
+                else //last free spin
+                {
+                    AddParameterToResponse(GameProtocolDictionary.freeSpinTotalMultipl + "=" + freeSpinsCurrentMultiplier, false);
+                    AddParameterToResponse(GameProtocolDictionary.freeSpinTotalNumber + "=" + maxFreeSpins, false);
+                    AddParameterToResponse(GameProtocolDictionary.freeSpinTotalWin + "=" + string.Format("{0:N2}", freeSpinCurrentWinMultiplied), false);
+                    AddParameterToResponse(GameProtocolDictionary.freeSpinTotalWinMultiplied + "=" + string.Format("{0:N2}", freeSpinCurrentWinMultiplied), false);
+                }
+            }
+        }
+
+        DecideNextGameAction();
+
+        if (simulationMode)
+        {
+            if (totalWin > maxPossibleWin)
+            {
+                maxPossibleWin = totalWin;
+            }
+            totalWins += totalWin;
+            if (IsFreeSpins())
+            {
+                if (currentFreeSpin == 1)
+                {
+                    baseWins += totalWin;
+                }
+                else
+                    fsWins += totalWin * freeSpinsCurrentMultiplier;
+            }
+            if (!IsFreeSpins())
+            {
+                baseWins += totalWin;
+            }
+        }
+        else
+        {
+            AddParameterToResponse(GameProtocolDictionary.spinCycleWin + "=" + string.Format("{0:N2}", ((IsFreeSpins()) && currentFreeSpin > 1) ? freeSpinCurrentWinMultiplied : totalWin), false);
+            if (gameTumblingState == GameTumblingState.Tumbling)
+            {
+                AddTumblingResponse();
+            }
+            AddParameterToResponse(GameProtocolDictionary.winAmountShort + "=" + string.Format("{0:N2}", totalWin), false);
+            AddParameterToResponse(GameProtocolDictionary.winSymbols + "=" + tmp, false);
+            AddParameterToResponse(GameProtocolDictionary.time + "=" + GenerateTimeStamp(), false);
+        }
+
+
+        if (IsLastFreeSpin())
+        {
+            totalFsInAllSessions += maxFreeSpins;
+            maxFsInASession = Mathf.Max(maxFsInASession, maxFreeSpins);
+            if (freeSpinTotalWin == 0)
+            {
+                ResetFreeSpins();
+            }
+        }
+
+        if (reelSetsList != null && reelSetsList.Count > 0)
+            AddParameterToResponse(GameProtocolDictionary.reelSetIndexCurrent + "=" + currentReelSet, true);
+
+        if (!simulationMode)
+        {
+            if (currentTumblingCounter > tumbles.Count || tumbles.Count == 0)
+            {
+                gameTumblingState = GameTumblingState.Normal;
+                currentTumblingCounter = 0;
+            }
+            if (gameTumblingState == GameTumblingState.Normal)
+                totalWin = 0;
+        }
+        //System.IO.File.AppendAllText(path, responseString + System.Environment.NewLine);
+        return responseString;
+    }
+
+    protected override void AwardAdditionalFreeSpins(int numberOfScatters)
+    {
+        maxFreeSpins += 5;
+        additionalFS++;
+    }
+
+
+
+    protected override void ComputeScatterWins(int scattersOnScreen)
+    {
+        if (scattersOnScreen < 4)
+            return;
+        if (scattersOnScreen > 6)
+            scattersOnScreen = 6;
+        double win = (scattersOnScreen > 0) ? (payoutData[1][scattersOnScreen - 1] * coinValue * lines) : 0;
+        if (IsFreeSpins())
+            freeScatterWins += win;
+        else
+            baseScatterWins += win;
+        currentTumbleScatterWin = win;
+        totalWin += win;
+    }
+
+    protected List<List<int>> CopySymbols(List<List<int>> symbols)
+    {
+        List<List<int>> copy = new List<List<int>>();
+
+        for (int reel = 0; reel < symbols.Count; reel++)
+        {
+            copy.Add(new List<int>());
+            for (int line = 0; line < symbols[reel].Count; line++)
+            {
+                copy[reel].Add(symbols[reel][line]);
+            }
+        }
+
+        return copy;
+    }
+
+    protected List<int> Copy1DList(List<int> symbols)
+    {
+        List<int> copy = new List<int>();
+
+        for (int reel = 0; reel < symbols.Count; reel++)
+        {
+            copy.Add(symbols[reel]);
+        }
+
+        return copy;
+    }
+
+    protected override void InitFreeSpins(int numberOfScatters)
+    {
+        initFS = true;
+        currentFreeSpin = 0;
+        maxFreeSpins = 10;
+        totalFreeSpins = 10;
+        freeSpinsCurrentMultiplier = 1;
+        freeSpinsTotalMultiplier = 1;
+        freeSpinCurrentWin = 0;
+        freeSpinTotalWin = 0;
+        freeSpinCurrentWinMultiplied = 0;
+        freeSpinTotalWinMultiplied = 0;
+        freeSpinsSessions++;
+        fsInitWin = totalWin;
+        maxIndex = 0;
+        globalMultiplier = 0;
+        tumblesCount = 0;
+        int num =!isAnte?(isPurchase? scriptPicker[2].Generate() : scriptPicker[0].Generate()):scriptPicker[1].Generate();
+        IsScriptedFsON = (num == 1) ? true : false;
+    }
+
+    protected override void GenerateStopPositions(bool isInit)
+    {
+        string reelsStopPositions = "";
+        if (isFsDebug)
+        {
+            ChangeReelSet(0);
+            stopPositions[0] = 30;
+            stopPositions[1] = 43;
+            stopPositions[2] = 11;
+            stopPositions[3] = 18;
+            stopPositions[4] = 15;
+            stopPositions[5] = 50;
+
+            for (int i = 0; i < numberOfReels; i++)
+            {
+                reelsStopPositions += stopPositions[i] + ((i < numberOfReels - 1) ? "," : "");
+            }
+
+            isFsDebug = false;
+        }
+        else
+        {
+            //////TODO chrck fake data
+            for (int i = 0; i < numberOfReels; i++)
+            {
+
+                stopPositions[i] = (isInit) ? 0 : Random.Range(0, currentReelSymbols[i].Count);
+                reelsStopPositions += stopPositions[i] + ((i < numberOfReels - 1) ? "," : "");
+            }
+
+        }
+
+        if (isFeatureDebug)
+        {
+            stopPositions[0] = 10;
+            stopPositions[1] = 10;
+            stopPositions[2] = 10;
+
+            if (numberOfReels > 3)
+            {
+                stopPositions[3] = 10;
+                stopPositions[4] = 10;
+            }
+
+            isFeatureDebug = false;
+        }
+
+
+        AddParameterToResponse(GameProtocolDictionary.reelsPosition + "=" + reelsStopPositions, false);
+    }
+
+    protected int CountSymbols(int id, List<List<int>> symbols)
+    {
+        int count = 0;
+        for (int reel = 0; reel < symbols.Count; reel++)
+            for (int line = 0; line < symbols[reel].Count; line++)
+                if (symbols[reel][line] == id)
+                    count++;
+        return count;
+    }
+
+
+
+    void AddTumblingResponse()
+    {
+        string tes = "";
+
+        for (int j = 0; j < tumbles[currentTumblingCounter - 1].dropMoves.Count; j++)
+        {
+            for (int k = 0; k < tumbles[currentTumblingCounter - 1].dropMoves[j].Count; k++)
+            {
+                if (tumbles[currentTumblingCounter - 1].dropMoves[j][k].id == this.EMPTY_ID)
+                {
+                    tes += tumbles[currentTumblingCounter - 1].dropMoves[j][k].start.ToString() + "," + landed[j][k].ToString() + "~";
+                }
+            }
+        }
+        //l0=0~0.40~15~21~22~23~24
+        string lineWinString = "";//"l" + j + "=" + j + "~" + tumbles[currentTumblingCounter - 1].wins + "~";
+        for (int posIdx = 0; posIdx < tumbles[currentTumblingCounter - 1].lines.Count; posIdx++)
+        {
+            lineWinString = "l" + posIdx + "=" + (tumbles[currentTumblingCounter - 1].lines[posIdx].Id - 1) + "~" + tumbles[currentTumblingCounter - 1].lines[posIdx].win + "~";
+            for (int l = 0; l < tumbles[currentTumblingCounter - 1].lines[posIdx].Positions.Length; l++)
+            {
+                lineWinString += tumbles[currentTumblingCounter - 1].lines[posIdx].Positions[l] + ((l < tumbles[currentTumblingCounter - 1].lines[posIdx].Positions.Length - 1) ? "~" : "");
+            }
+            AddParameterToResponse(lineWinString, false);
+        }
+
+        tes = tes.Remove(tes.Length - 1, 1);
+
+        AddParameterToResponse(GameProtocolDictionary.Tumbling + "=" + tes, false);
+        AddParameterToResponse(GameProtocolDictionary.TumblingWin + "=" + string.Format("{0:N2}", totalWin), false);
+        AddParameterToResponse(GameProtocolDictionary.respin + "=mc", false);
+        AddParameterToResponse(GameProtocolDictionary.currentRespin + "=" + (currentTumblingCounter - 1), false);
+        AddParameterToResponse(GameProtocolDictionary.maxRespins + "=" + tumbles.Count, false);
+    }
+
+
+
+    public override List<VS_SpinExciter.WinLineInfo> ComputePCScreenWins(int unBlockedReels)
+    {
+        //TODO need to manage this for blocking and unblcking effect
+        int unBlockedReel = unBlockedReels;//starting from  
+        int totalPayableSymbols = 10;//Except Wild and Scatter
+        List<VS_SpinExciter.WinLineInfo> betLines = new List<VS_SpinExciter.WinLineInfo>();
+        List<List<int>> winningPositions = new List<List<int>>();
+        for (int i = 0; i < totalPayableSymbols; i++)
+        {
+            betLines.Add(new VS_SpinExciter.WinLineInfo());
+            betLines[i].Id = i + 1;
+            betLines[i].containsWild = false;
+            betLines[i].dominatingSymbol = i + 3;
+            winningPositions.Add(new List<int>());
+        }
+
+        for (int i = 0; i < (this.slotHeight * this.numberOfReels); i++)
+        {
+            int pos = i;
+            int reelIdx = pos % numberOfReels;
+            int reelPosIdx = pos / numberOfReels;
+            int symbol = GetSymbolFromReel(reelPosIdx, reelIdx);
+            if (symbol >= 3 && (reelPosIdx >= 1 || (reelPosIdx == 0 && reelIdx < unBlockedReel)))
+                winningPositions[symbol - 3].Add(pos);
+        }
+
+        for (int i = 0; i < totalPayableSymbols; i++)
+            betLines[i].Positions = winningPositions[i].ToArray();
+        List<VS_SpinExciter.WinLineInfo> lineWins = new List<VS_SpinExciter.WinLineInfo>();
+        foreach (VS_SpinExciter.WinLineInfo wli in betLines)
+        {
+            if (wli.Positions.Length >= 8 && payoutDataHelper.GetPay(wli.dominatingSymbol, wli.Positions.Length, workingLevel) > 0)
+            {
+                lineWins.Add(wli);
+            }
+        }
+
+        return lineWins;
+    }
+
+
+
+
+
+    public override List<VS_SpinExciter.WinLineInfo> ComputeAnyWayPaysWins(int unBlockedReels)
+    {
+
+        List<VS_SpinExciter.WinLineInfo> screenWinList = ComputePCScreenWins(unBlockedReels);//
+        totalWin = 0;
+        //wildRandomMultipliers.AddRange(GenerateWildMultipliers(screenSymbols));
+
+        for (int screenWinIdx = 0; screenWinIdx < screenWinList.Count; screenWinIdx++)
+        {
+            double lineWin = payoutDataHelper.GetPay(screenWinList[screenWinIdx].dominatingSymbol, screenWinList[screenWinIdx].Positions.Length, workingLevel) * coinValue;
+            totalWin += lineWin;
+            screenWinList[screenWinIdx].win = lineWin;
+        }
+
+        // PrintScreen("APPLY top REEL:", screenSymbols);        
+
+        return screenWinList;
+    }
+
+    protected List<int> ParseNodeAttributeToIntList(XmlNode node, string attribute)
+    {
+        return node.Attributes[attribute].Value.Split(',').Select(s => int.Parse(s)).ToList();
+    }
+
+    protected WeightedRandomNumber ParseWeightedRandomNumberFromNode(XmlNode node)
+    {
+        List<int> values = ParseNodeAttributeToIntList(node, "values");
+        List<int> weights = ParseNodeAttributeToIntList(node, "weights");
+
+        WeightedRandomNumber number = new WeightedRandomNumber();
+        number.values = values;
+        number.weights = weights;
+
+        for (int i = 0; i < number.weights.Count; i++)
+            number.weights[i] *= 10;
+
+        return number;
+    }
+
+    public void SwitchAnteFeature()
+    {
+        isAnte = !isAnte;
+        if (isAnte)
+        {
+            anteLabel.text = "ON";
+            ChangeBet();
+        }
+        else
+        {
+            anteLabel.text = "OFF";
+            ChangeBet();
+        }
+    }
+    protected void ChangeBet()
+    {
+        if (isAnte)
+            anteMultiplier = 1.25;
+        else
+            anteMultiplier = 1;
+
+        if (!simulationMode && !activateAnte)
+        {
+            coinValue = XT.GetDouble(Vars.BetDisplayed);
+            XT.SetDouble(Vars.TotalBetDisplayed, coinValue * lines * anteMultiplier);
+        }
+    }
+
+    public void OnBuyDebugButton()
+    {
+        double baseBet = XT.GetDouble(Vars.TotalBetDisplayed);
+        if (!isPurchase && !IsFreeSpins())
+        {
+            if (balance > (baseBet * 100))
+            {
+
+                isPurchase = true;
+                isAnte = false;
+                anteMultiplier = 1;
+                anteLabel.text = "OFF";
+                coinValue = XT.GetDouble(Vars.BetDisplayed);
+                XT.SetDouble(Vars.TotalBetDisplayed, coinValue * lines * anteMultiplier);
+                XT.TriggerEvent(Vars.Evt_DataToCode_Pressed_Spin);
+            }
+            else
+            {
+                XT.TriggerEvent(Vars.Evt_CodeToData_NotEnoughMoneyForSpin);
+                XT.SetDouble(Vars.AlternativeWager, -1);
+            }
+        }
+    }
+
+    protected void PrintScreen(string title, List<List<int>> symbols, bool isError = false)
+    {
+        if (simulationMode)
+            return;
+
+        string message = title + "\n";
+        int reel = 0;
+        int line = 0;
+
+        for (line = 0; line < symbols.Count; line++)
+        {
+            for (reel = 0; reel < symbols[line].Count; reel++)
+            {
+
+                message += symbols[line][reel];
+                message += "\t";
+            }
+
+            reel++;
+            message += "\n";
+        }
+
+        message += "========================================\n";
+        if (isError)
+            Debug.LogWarning(message);
+        else
+            Debug.Log(message);
+    }
+
+    void CustomeSymbols()
+    {
+        screenSymbols[0][0] = 12;
+        screenSymbols[0][1] = 3;
+        screenSymbols[0][2] = 3;
+        screenSymbols[0][3] = 3;
+        screenSymbols[0][4] = 3;
+        screenSymbols[0][5] = 3;
+
+        screenSymbols[1][0] = 12;
+        screenSymbols[1][1] = 3;
+        screenSymbols[1][2] = 3;
+        screenSymbols[1][3] = 3;
+        screenSymbols[1][4] = 3;
+        screenSymbols[1][5] = 3;
+
+        screenSymbols[2][0] = 12;
+        screenSymbols[2][1] = 4;
+        screenSymbols[2][2] = 4;
+        screenSymbols[2][3] = 4;
+        screenSymbols[2][4] = 4;
+        screenSymbols[2][5] = 4;
+
+        screenSymbols[3][0] = 12;
+        screenSymbols[3][1] = 5;
+        screenSymbols[3][2] = 5;
+        screenSymbols[3][3] = 5;
+        screenSymbols[3][4] = 5;
+        screenSymbols[3][5] = 5;
+
+        screenSymbols[4][0] = 12;
+        screenSymbols[4][1] = 6;
+        screenSymbols[4][2] = 6;
+        screenSymbols[4][3] = 6;
+        screenSymbols[4][4] = 6;
+        screenSymbols[4][5] = 6;
+
+        screenSymbols[5][0] = 12;
+        screenSymbols[5][1] = 7;
+        screenSymbols[5][2] = 7;
+        screenSymbols[5][3] = 7;
+        screenSymbols[5][4] = 7;
+        screenSymbols[5][5] = 7;
+
+    }
+
+    public override void IncreaseCounter(int id, int count, bool IsFreegame)
+    {
+        if (IsFreegame)
+        {
+            id = 100;
+            count += 100;
+        }
+
+        ++counter[id];
+        ++counter[count];
+    }
+
+    protected void PrintList(string msg, List<List<int>> input, bool isError = false)
+    {
+        if (simulationMode)
+            return;
+        string temp1 = "";
+        for (int i = 0; i < input.Count; i++)
+        {
+            for (int j = 0; j < input[i].Count; j++)
+                temp1 += input[i][j] + " ";
+            temp1 += "\n";
+        }
+        if (isError)
+        {
+            Debug.LogError(msg + " \n" + temp1);
+            return;
+        }
+
+        Debug.Log(msg + " \n" + temp1);
+    }
+
+
+}

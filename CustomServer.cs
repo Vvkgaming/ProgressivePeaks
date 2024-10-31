@@ -29,13 +29,14 @@ namespace MathSim23
     public class CustomServer
     {
         //Game Variables
-        public List<int> unlockingThreshold = new List<int>() { 1, 3, 6, 10, 15, 21 };
-        public List<List<int>> reelWiseMulActiveWeights=new List<List<int>>();   
-        public List<int> multiplierValues=new List<int>();  
-        public List<List<int>> bgFGMulWeights=new List<List<int>>();
+        public List<int> multiplierValues = new List<int>();
+        public List<List<int>> multiplierWeightsBG = new List<List<int>>();
+        public List<List<int>> multiplierWeightsFG = new List<List<int>>();
+        public List<List<int>> freeReelSelectionWeights = new List<List<int>>();
+        public List<int> baseReelSelectionWeights=new List<int>();
+        public double mulFgHit = 0, mulBgHit = 0;
 
-        //
-
+        public List<double> fsThreshold=new List<double>();
         //Keep it private to make sure in drived class we can have more dependecnies variable dep.
         private CustomServerDI dep;//This dependecey we can create as per our requirement in Drived class 
         protected int slotHeight = 0;
@@ -245,8 +246,21 @@ namespace MathSim23
             tFreespinRTP = range.Value2;
             range = xlApp.get_Range("tFreespinMean");
             tFreespinMean = range.Value2;
+            object[,] values;
+            range = xlApp.get_Range("BG_Reel_Selection");
+            values = (object[,])range.Value2;
+            for (int j = 0; j < values.GetLength(0); j++)
+                baseReelSelectionWeights.Add(Convert.ToInt32(values[j + 1, 1]));
+            for (int i = 0; i <= fsThreshold.Count; i++)
+            {
+                freeReelSelectionWeights.Add(new List<int>());
+                range = xlApp.get_Range("FG_Reel_Selection" + i);
+                values = (object[,])range.Value2;
+                for (int j = 0; j < values.GetLength(0); j++)
+                    freeReelSelectionWeights[i].Add(Convert.ToInt32(values[j + 1, 1]));
+            }
 
-            if (dep.PAYOUT_HELPER_REQUIRED)
+                if (dep.PAYOUT_HELPER_REQUIRED)
             {
                 payoutDataHelper = new PayoutDataHelper(payoutData);
             }
@@ -269,6 +283,16 @@ namespace MathSim23
         public virtual void PrintPartialRTP(long roundNo, long sampleSize)
         {
             Console.WriteLine("{0} of 10: {1:p5}", roundNo / (sampleSize / 10), TotalPays_All.Mean() / (bet));
+        }
+
+        protected int GetFSSelectionIndex(List<double> thresohld)
+        {
+            for (int i = 0; i < thresohld.Count; i++)
+            {
+                if (singleFSWins <= (thresohld[i] * bet))
+                    return i;
+            }
+            return thresohld.Count;
         }
         /*
          * Parse PAytable Table in 2d Array
@@ -1296,7 +1320,7 @@ namespace MathSim23
             return null;
         }
 
-        public virtual List<WinLineInfo> ComputeAnyWaysWins()
+        public virtual List<WinLineInfo> ComputeAnyWaysWins(int tumble = 0)
         {
             List<WinLineInfo> betLines = new List<WinLineInfo>();
             List<List<int>> winningPositions = new List<List<int>>();

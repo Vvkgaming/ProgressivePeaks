@@ -23,9 +23,9 @@ namespace MathSim23
         public double baseTumblingCount = 0, baseTumblingTriggerCount = 0;
         public double freeTumblingCount = 0, freeTumblingTriggerCount = 0;
 
-        public override void ParseXLSX()
+        public override void InitGame(bool onRandomLog, long sampleSize)
         {
-            base.ParseXLSX();
+            base.InitGame(onRandomLog, sampleSize);
             InitializeTumbler();
         }
 

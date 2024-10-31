@@ -3,12 +3,11 @@ namespace MathSim23
 {
     public class ProgressivePeaksServerDI : CustomServerDI
     {
-
         public override string XLFILENAME
         {
             get
             {
-                return "ProgressivePeaks.xlsx";
+                return "ProgressivePeaks_V1.0.xlsx";
             }
         }
 
@@ -19,18 +18,11 @@ namespace MathSim23
                 return true;
             }
         }
-        public override string GAME_NAME
-        {
-            get
-            {
-                return "ProgressivePeaks";
-            }
-        }
         public override int MAX_WIN_OAK
         {
             get
             {
-                return 15;
+                return 12;
             }
         }
 
@@ -78,6 +70,7 @@ namespace MathSim23
             }
         }
 
+
         public override bool PAYOUT_HELPER_REQUIRED
         {
             get
@@ -85,11 +78,13 @@ namespace MathSim23
                 return true;
             }
         }
+
+
         public override string[] REELSETS_POSTFIX
         {
             get
             {
-                return new string[] { "BG1", "BG2", "BG3", "FG1" };
+                return new string[] { "BG1", "BG2", "BG3", "FG1", "FG2" };
             }
         }
 
@@ -97,7 +92,7 @@ namespace MathSim23
         {
             get
             {
-                return new string[] { "Bonus", "FG", "WD", "H1", "H2", "H3", "H4", "L1", "L2", "L3", "L4", "L5" };
+                return new string[] { "Bonus", "FG", "WD", "H1", "H2", "H3", "H4", "H5", "L1", "L2", "L3", "L4", "M" };
             }
         }
 
@@ -105,7 +100,7 @@ namespace MathSim23
         {
             get
             {
-                return 5000;
+                return 50000;
             }
         }
     }

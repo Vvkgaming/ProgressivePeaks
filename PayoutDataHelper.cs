@@ -25,7 +25,7 @@ namespace MathSim23
             switch (workingLevel)
             {
                 case 1:
-                    if (count >= 5)
+                    if (count >= 8)
                         return count - 1;
                     break;
             }
@@ -48,7 +48,7 @@ namespace MathSim23
 
         public double GetPay(int id, int count, int workingLevel)
         {
-            int normCount = NormalizeSymbolCountPayIndex(Math.Min(count,15), workingLevel);
+            int normCount = NormalizeSymbolCountPayIndex(Math.Min(count,12), workingLevel);
             return payoutData[id][normCount];
         }
     }

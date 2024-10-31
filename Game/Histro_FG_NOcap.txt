@@ -1,0 +1,672 @@
+using UnityEngine;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+
+public class TumbleInfo
+{
+    public List<List<int>> landed = null;
+    public List<List<int>> withHoles = null;
+    public List<List<int>> settled = null;
+    public List<List<int>> merged = null;
+
+    public List<List<int>> multipliers = null;
+    public List<List<int>> multipliersBeforeDroping = null;
+    public int globalMultiplier = 0;
+
+    public List<VS_SpinExciter.WinLineInfo> lines = null;
+    public int currentUnblock = 0;
+
+    public List<List<MoveInfo>> dropMoves = null;
+    public List<List<MoveInfo>> tumbleMoves = null;
+    public double wins = 0;
+    public int multiplier = 0;
+    public int cascades = 0;
+}
+
+public class MoveInfo
+{
+    public int id = 0;
+    public int start = -1;
+    public int end = -1;
+    public int len = -1;
+
+    public MoveInfo(int id)
+    {
+        this.id = id;
+    }
+
+    public bool IsMoving()
+    {
+        return start != end;
+    }
+}
+
+public class Tumbler
+{
+    protected List<string> symbolsNames = new List<string>() { "BS", "SC", "WL", "H1", "H2", "H3", "H4", "A", "K", "Q", "J", "T", "N", "M", "AUX", "EPT" };
+    protected int EMTPY_ID = -1;
+    protected int numberOfReels = 0;
+    protected int slotHeight = 0;
+    protected OfflineServer server = null;
+    public int totalScatterCount = 0;
+    protected List<int> tumblesToUnlock = new List<int>() { 1, 4, 10, 19, 31, 46 };
+    public List<List<int>> multipliers;
+    public List<List<int>> multipliersBeforeDrop;
+
+
+    public Tumbler(int numberOfReels, int slotHeight, int emptyId, List<string> symbolsNames, OfflineServer server)
+    {
+        this.numberOfReels = numberOfReels;
+        this.slotHeight = slotHeight;
+        this.EMTPY_ID = emptyId;
+        this.server = server;
+    }
+
+    public List<TumbleInfo> Do(bool simulationMode, List<List<int>> reelSet, bool isFreeSpins, int gameType)
+    {
+        List<TumbleInfo> tumbles = new List<TumbleInfo>();
+        int[] tumblesIndex = new int[server.stopPositions.Length];
+        for (int i = 0; i < tumblesIndex.Length; i++)
+        {
+            tumblesIndex[i] = server.stopPositions[i] - server.stopOffset;
+        }
+
+
+        bool tumble = true;
+        TumbleInfo tumbleInfo = null;
+
+        PrintScreen("LANDED:", server.screenSymbols, simulationMode);
+
+        totalScatterCount = 0;
+
+
+        // Debug.LogError("totalScatterCount " + totalScatterCount);
+        //int lastRevealMul = 0;
+        if (!isFreeSpins)
+        {
+            server.maxIndex = 0;
+            server.globalMultiplier = 0;
+            server.tumblesCount = 0;
+        }
+        multipliers = Copysymbols(server.screenSymbols);
+        double totalTumbleWin = 0;
+        int totalMultiplier = 0;
+
+        while (tumble)
+        {
+            if(tumbles.Count>0)
+              ++server.tumblesCount;
+
+            server.maxIndex = GetMaxUnlockIndex(server.tumblesCount);
+            //Use  for megaways tumbling
+            //List<VS_SpinExciter.WinLineInfo> lines = server.ComputeAndReturnLineWins();
+
+            //Use for Cluxter Tumbling
+            //List<VS_SpinExciter.WinLineInfo> lines = server.ComputeScreenWins();
+
+            //Use for Line Tumbling
+            //List<VS_SpinExciter.WinLineInfo> lines = server.ComputeAndReturnLineWins();
+
+            //Use for AnyWayPays Tumbling
+            List<VS_SpinExciter.WinLineInfo> lines = server.ComputeAnyWayPaysWins(server.maxIndex);
+
+            if (tumbles.Count == 0)
+            {
+                multipliers = AddMultipliersValue(server.screenSymbols);
+            }
+            else
+            {
+                multipliers = Copysymbols(tumbles[tumbles.Count - 1].multipliers);
+            }
+            if (tumbles.Count == 0)
+                multipliers = AddMultiplierOnScreen(server.screenSymbols, isFreeSpins);
+            server.screenSymbols = RemoveWinningSymbols(server.screenSymbols, lines, server.maxIndex);//TODO need to add extra tmubles for unlocking
+
+            multipliersBeforeDrop = Copysymbols(multipliers);
+            tumbleInfo = Tumble(simulationMode, reelSet, isFreeSpins, gameType);
+            tumbleInfo.multipliersBeforeDroping = multipliersBeforeDrop;
+            tumbleInfo.multipliers = Copysymbols(multipliers);
+            tumbleInfo.lines = lines;
+            tumbleInfo.currentUnblock = server.maxIndex;
+            tumbleInfo.globalMultiplier = server.globalMultiplier;
+
+            int revealMultiplier = 0;
+            for (int i = 0; i < tumblesToUnlock.Count; i++)
+            {
+               
+                if (tumbles.Count == tumblesToUnlock[i])
+                {
+                    /*
+                   if (!isFreeSpins)
+                   {
+                       revealMultiplier = server.baseMultiplierChancePicker[i].Generate() == 1 ? server.baseReelMultiplierPicker[i].Generate() : 0;
+                   }
+                   else
+                   {
+                       revealMultiplier = server.freeReelMultiplierPicker[i].Generate();
+                   }
+                   //revealMultiplier =server.onTumbleDebugging ? 150 : (maxIndex < numberOfReels) ? server.GenerateWeightedRandomNumber(server.gameValuesAndWeights[weightIndex * 2], server.gameValuesAndWeights[weightIndex * 2 + 1]) : 0;
+                   totalMultiplier += revealMultiplier;
+                   tumbles[tumbles.Count - 1].multiplier = revealMultiplier;
+               */
+                    tumbles[tumbles.Count - 1].currentUnblock = server.maxIndex;
+                }
+            }
+
+            // if (server.IsFreeSpins() && revealMultiplier == 150)
+            //{
+            //    revealMultiplier = server.GenerateWeightedRandomNumber(server.gameValuesAndWeights[2 * 2], server.gameValuesAndWeights[2 * 2 + 1]);
+            //}
+
+            for (int w = 0; w < lines.Count; w++)
+            {
+                //lines[w].win *= server.multiplierPerSpin;
+                tumbleInfo.wins += lines[w].win;
+                totalTumbleWin += lines[w].win;
+            }
+            server.screenSymbols = Copysymbols(tumbleInfo.merged);
+            tumble = tumbleInfo.wins > 0;
+            if (tumble)
+            {
+                server.multiplierPerSpin += revealMultiplier;
+                tumbles.Add(tumbleInfo);
+            }
+
+            //if (tumbles.Count == 1)
+            //    tumble = false;
+        }
+
+        for (int reel = 0; reel < numberOfReels; reel++)
+        {
+            for (int line = 0; line < slotHeight; line++)
+            {
+                if (server.screenSymbols[reel][line] == 1 && (line > 0 || (line == 0 && reel < server.maxIndex)))
+                {
+                    totalScatterCount++;
+                }
+            }
+        }
+
+        if (tumbles.Count == 0)
+            XT.SetObject("MultipliersVisual", multipliers);
+        if (!isFreeSpins)
+        {
+            server.globalMultiplier = GetMultiplier();
+        }
+        else
+        {
+            server.globalMultiplier += GetMultiplier();
+        }
+
+        if (tumbles.Count > 0 && server.globalMultiplier > 0)
+        {   
+            tumbles[tumbles.Count - 1].wins = (totalTumbleWin * server.globalMultiplier) - totalTumbleWin + tumbles[tumbles.Count - 1].wins; ;
+        }
+        //if (!simulationMode)
+        //    Debug.LogError("totalScatterCount " + totalScatterCount);
+
+
+
+
+        //XT.SetObject(Vars.Tumbles, tumbles);
+        // if (tumbles.Count > 0)
+        //  server.IncreaseCounter(0, tumbles.Count, isFreeSpins);
+
+        return tumbles;
+    }
+
+    private int GetMaxUnlockIndex(int tumbleCount)
+    {
+        for (int i = tumblesToUnlock.Count - 1; i >= 0; i--)
+        {
+            if (tumbleCount >= tumblesToUnlock[i])
+                return i + 1;
+        }
+        return 0;
+    }
+
+    public double GetWins(List<TumbleInfo> tumbles)
+    {
+        double wins = 0;
+        for (int i = 0; i < tumbles.Count; i++)
+            wins += tumbles[i].wins;
+        return wins;
+    }
+
+    public int GetCascadedSymbolsCount(List<TumbleInfo> tumbles)
+    {
+        int count = 0;
+        for (int i = 0; i < tumbles.Count; i++)
+        {
+            int sum = 0;
+            for (int j = 0; j < tumbles[i].lines.Count; j++)
+                sum += tumbles[i].lines[j].Positions.Length;
+            tumbles[i].cascades = sum;
+            count += sum;
+        }
+
+        return count;
+    }
+
+    protected TumbleInfo Tumble(bool simulationMode, List<List<int>> reelSet, bool isFreeSpins, int gameType)
+    {
+        TumbleInfo tumbleInfo = new TumbleInfo();
+
+        PrintScreen("HOLES:", server.screenSymbols, simulationMode);
+        if (!simulationMode)
+            tumbleInfo.withHoles = Copysymbols(server.screenSymbols);
+
+        List<List<MoveInfo>> dropMoves = DropSymbolsInBoard(server.screenSymbols);
+        server.screenSymbols = SettleSymbols(server.screenSymbols, dropMoves);
+        PrintScreen("SETTLED:", server.screenSymbols, simulationMode);
+
+        tumbleInfo.dropMoves = dropMoves;
+        tumbleInfo.settled = Copysymbols(server.screenSymbols);
+
+        List<List<int>> tumbleSymbols = ComputeTumbleScreenSymbols(server.screenSymbols, server.stopPositions, reelSet);
+
+
+        PrintScreen("TO TUMBLE SPIN:", tumbleSymbols, simulationMode);
+        server.screenSymbols = MergeTumbleSymbols(tumbleSymbols, server.screenSymbols);
+        PrintScreen("MERGED SYMBOLS:", server.screenSymbols, simulationMode);
+
+        tumbleInfo.merged = Copysymbols(server.screenSymbols);
+        List<List<MoveInfo>> tumbleMoves = DropFreshSymbolsInBoard(tumbleSymbols);
+        tumbleInfo.tumbleMoves = tumbleMoves;
+
+        return tumbleInfo;
+    }
+
+    protected List<List<MoveInfo>> CreateEmptyMovements()
+    {
+        List<List<MoveInfo>> movements = new List<List<MoveInfo>>();
+
+        for (int reel = 0; reel < this.numberOfReels; reel++)
+        {
+            movements.Add(new List<MoveInfo>());
+            for (int line = 0; line < slotHeight; line++)
+            {
+                movements[reel].Add(new MoveInfo(-1));
+            }
+        }
+        return movements;
+    }
+
+    protected List<List<MoveInfo>> DropSymbolsInBoard(List<List<int>> symbols)
+    {
+        List<List<MoveInfo>> movements = CreateEmptyMovements();
+
+        List<List<int>> copy = Copysymbols(symbols);
+
+        int reelID = 0;
+        int lineID = 0;
+
+        for (reelID = 0; reelID < this.numberOfReels; reelID++)
+        {
+            for (lineID = this.slotHeight - 1; lineID >= 0; lineID--)
+            {
+                int currentSymbolID = copy[reelID][lineID];
+                MoveInfo move = movements[reelID][lineID];
+                move.id = currentSymbolID;
+                move.start = move.end = lineID * numberOfReels + reelID;
+
+                if (currentSymbolID != EMTPY_ID)
+                {
+                    //drop until it can't drop no more
+                    int startLine = lineID;
+                    int endLine = lineID;
+                    MoveInfo currentMovement = movements[reelID][lineID];
+
+                    for (int dropLine = startLine + 1; dropLine < slotHeight; dropLine++)
+                    {
+                        int nextSymbolID = copy[reelID][dropLine];
+                        if (nextSymbolID == EMTPY_ID)
+                        {
+                            copy[reelID][dropLine - 1] = EMTPY_ID;
+                            copy[reelID][dropLine] = currentSymbolID;
+                            currentMovement.end = dropLine * this.numberOfReels + reelID;
+
+                            if (currentSymbolID == 12)
+                            {
+                                multipliers[reelID][dropLine] = multipliers[reelID][dropLine - 1];
+                                multipliers[reelID][dropLine - 1] = 0;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        return movements;
+    }
+
+    protected List<List<MoveInfo>> DropFreshSymbolsInBoard(List<List<int>> symbols)
+    {
+        List<List<MoveInfo>> movements = CreateEmptyMovements();
+
+        List<List<int>> copy = Copysymbols(symbols);
+
+        int reelID = 0;
+        int lineID = 0;
+
+        int height = 0;
+
+        for (reelID = 0; reelID < symbols.Count; reelID++)
+        {
+            int currentH = 0;
+            for (lineID = 0; lineID < symbols[reelID].Count; lineID++)
+            {
+                if (symbols[reelID][lineID] != EMTPY_ID)
+                    currentH++;
+            }
+
+            height = Mathf.Max(height, currentH);
+        }
+
+        for (reelID = 0; reelID < symbols.Count; reelID++)
+        {
+            for (lineID = 0; lineID < symbols[reelID].Count; lineID++)
+            {
+                int currentSymbolID = copy[reelID][lineID];
+                MoveInfo move = movements[reelID][lineID];
+                move.id = currentSymbolID;
+                move.end = lineID * numberOfReels + reelID;
+                move.len = height;
+            }
+        }
+
+        return movements;
+    }
+
+    protected List<List<int>> SettleSymbols(List<List<int>> symbols, List<List<MoveInfo>> movements)
+    {
+        List<List<int>> screen = new List<List<int>>();
+
+        int reel = 0;
+        int line = 0;
+
+        for (reel = 0; reel < this.numberOfReels; reel++)
+        {
+            screen.Add(new List<int>());
+            for (line = 0; line < symbols[reel].Count; line++)
+            {
+                screen[reel].Add(EMTPY_ID);
+            }
+        }
+
+        List<MoveInfo> moving = new List<MoveInfo>();
+
+        for (reel = 0; reel < movements.Count; reel++)
+        {
+            for (line = 0; line < movements[reel].Count; line++)
+            {
+                MoveInfo move = movements[reel][line];
+
+                if (!move.IsMoving())
+                {
+                    int endPosition = move.end;
+                    int endLine = Mathf.FloorToInt(endPosition / this.numberOfReels);
+                    screen[reel][endLine] = move.id;
+                }
+                else
+                {
+                    moving.Add(move);
+                }
+            }
+        }
+
+        for (int i = 0; i < moving.Count; i++)
+        {
+            MoveInfo move = moving[i];
+            int endPosition = move.end;
+            int endLine = Mathf.FloorToInt(endPosition / this.numberOfReels);
+            int endReel = endPosition % this.numberOfReels;
+            screen[endReel][endLine] = move.id;
+        }
+
+        moving.Clear();
+        moving = null;
+
+        return screen;
+    }
+
+    protected List<List<int>> RemoveWinningSymbols(List<List<int>> screenSymbols, List<VS_SpinExciter.WinLineInfo> lines, int tumbleNo)
+    {
+        List<List<int>> screen = Copysymbols(screenSymbols);
+
+        for (int i = 0; i < lines.Count; i++)
+        {
+            VS_SpinExciter.WinLineInfo winLine = lines[i];
+            for (int p = 0; p < winLine.Positions.Length; p++)
+            {
+                int position = winLine.Positions[p];
+                int reel = Mathf.FloorToInt(position / numberOfReels);
+                int line = position % numberOfReels;
+                //Debug.LogError("RemoveWinningSymbols^^^^^^^^^^^     " +reel + " @@@@@@@@@@@@@@@   " + numberOfReels + "    ****************   " + line + "       ############       " + position);
+
+                screen[line][reel] = EMTPY_ID;
+            }
+        }
+
+        //for (int i = 0; i < numberOfReels; i++)
+        //{
+        //    if (i >= tumbleNo)
+        //        screen[i][0] = EMTPY_ID;//EMPTY blocked Symbols
+        //}
+
+        return screen;
+    }
+
+    public List<List<int>> AddMultipliersValue(List<List<int>> symbols)
+    {
+        List<List<int>> screen = new List<List<int>>();
+        for (int reel = 0; reel < symbols.Count; reel++)
+        {
+            screen.Add(new List<int>());
+            for (int line = 0; line < symbols[reel].Count; line++)
+            {
+                screen[reel].Add(0);
+            }
+        }
+        return screen;
+    }
+
+    protected List<List<int>> RemoveSymbols(List<List<int>> screenSymbols, List<int> symbols)
+    {
+        List<List<int>> screen = Copysymbols(screenSymbols);
+
+        for (int reel = 0; reel < screen.Count; reel++)
+        {
+            for (int line = 0; line < screen[0].Count; line++)
+            {
+                int symbol = screen[reel][line];
+                if (symbols.IndexOf(symbol) >= 0)
+                    screen[reel][line] = EMTPY_ID;
+            }
+        }
+
+        return screen;
+    }
+
+    protected List<List<int>> Copysymbols(List<List<int>> symbols)
+    {
+        List<List<int>> screen = new List<List<int>>();
+
+        for (int reel = 0; reel < symbols.Count; reel++)
+        {
+            screen.Add(new List<int>());
+            for (int line = 0; line < symbols[reel].Count; line++)
+                screen[reel].Add(symbols[reel][line]);
+        }
+
+        return screen;
+    }
+
+    protected List<List<int>> AddMultiplierOnScreen(List<List<int>> screen, bool IsFreeSpin)
+    {
+        for (int reel = 0; reel < screen.Count; reel++)
+        {
+            for (int line = 0; line < screen[0].Count; line++)
+            {
+                if (screen[reel][line] == 12)
+                {
+                    multipliers[reel][line] = CalulateMultiplier(IsFreeSpin);
+                       // server.globalMultiplier += multipliers[reel][line];
+                }
+            }
+        }
+        return multipliers;
+    }
+
+    int CalulateMultiplier(bool IsFreeSpin)
+    {
+        int mult = 1;
+        if (!server.isPurchase)
+        {
+            if (!server.isAnte)
+            {
+                mult = !IsFreeSpin ? server.baseReelMultiplierPicker.Generate() :
+                               (server.IsScriptedFsON ? server.freeReelMultiplierPicker[2].Generate() :
+                               (server.IsFsMultLimitReached ? server.freeReelMultiplierPicker[1].Generate() :
+                               server.freeReelMultiplierPicker[0].Generate()));
+            }
+            else//Ante
+            {
+                mult = !IsFreeSpin ? server.anteReelMultiplierPicker.Generate() :
+                               (server.IsScriptedFsON ? server.antefreeReelMultiplierPicker[2].Generate() :
+                               (server.IsFsMultLimitReached ? server.antefreeReelMultiplierPicker[1].Generate() :
+                               server.antefreeReelMultiplierPicker[0].Generate()));
+            }
+        }
+        else
+        {
+            mult = (server.IsScriptedFsON ? server.buyfreeReelMultiplierPicker[2].Generate() :
+                  (server.IsFsMultLimitReached ? server.buyfreeReelMultiplierPicker[1].Generate() :
+                  server.buyfreeReelMultiplierPicker[0].Generate()));
+        }
+
+        return mult;
+    }
+
+
+    int GetMultiplier()
+    {
+        int mult = 0;
+        for (int reel = 0; reel < server.screenSymbols.Count; reel++)
+        {
+            for (int line = 0; line < server.screenSymbols[0].Count; line++)
+            {
+                if (server.screenSymbols[reel][line] == 12)
+                {
+                    if(line==0 && reel< server.maxIndex)
+                    {
+                        mult += multipliers[reel][line];
+                    }
+                    else if(line>0)
+                    {
+                        mult += multipliers[reel][line];
+                    }
+                }
+            }
+        }
+        return mult;
+    }
+
+    protected List<List<int>> ComputeTumbleScreenSymbols(List<List<int>> symbols, int[] stopPositions, List<List<int>> reelSet)
+    {
+        List<int> emptySpaces = new List<int>();
+        int reel = 0;
+        int line = 0;
+
+        for (reel = 0; reel < symbols.Count; reel++)
+        {
+            emptySpaces.Add(0);
+            for (line = 0; line < symbols[reel].Count; line++)
+                if (symbols[reel][line] == EMTPY_ID)
+                    emptySpaces[reel]++;
+        }
+
+        List<List<int>> screen = new List<List<int>>();
+
+        for (reel = 0; reel < emptySpaces.Count; reel++)
+        {
+            screen.Add(new List<int>());
+
+            int toAdd = emptySpaces[reel];
+            while (toAdd > 0)
+            {
+                toAdd--;
+                stopPositions[reel]--;
+                if (stopPositions[reel] < 0)
+                    stopPositions[reel] = reelSet[reel].Count - 1;
+                int newSymbol = reelSet[reel][stopPositions[reel]];
+                screen[reel].Add(newSymbol);
+            }
+
+            /*
+            if (toAdd > 0)
+            {
+                int randomStop = UnityEngine.Random.Range(0, reelSet[reel].Count);
+                for (int j = 0; j < toAdd; j++)
+                {
+                    int currentIdx = (randomStop + j + reelSet[reel].Count) % (reelSet[reel].Count);
+                    int newSymbol = reelSet[reel][currentIdx];
+                    screen[reel].Add(newSymbol);
+                }
+            }
+            */
+            screen[reel].Reverse();
+        }
+
+        return screen;
+    }
+
+    protected List<List<int>> MergeTumbleSymbols(List<List<int>> symbols, List<List<int>> into)
+    {
+        for (int reel = 0; reel < symbols.Count; reel++)
+        {
+            for (int line = 0; line < symbols[reel].Count; line++)
+            {
+                into[reel][line] = symbols[reel][line];
+                if (into[reel][line] == 12)
+                    multipliers[reel][line] = CalulateMultiplier(server.IsFreeSpins());
+            }
+        }
+
+        return into;
+    }
+
+    protected void PrintScreen(string title, List<List<int>> symbols, bool simulationMode)
+    {
+        if (simulationMode || !server.onTumbleDebugging)
+            return;
+
+        string message = title + "\n";
+        int reel = 0;
+        int line = 0;
+
+        for (line = 0; line < slotHeight; line++)
+        {
+            for (reel = 0; reel < numberOfReels; reel++)
+            {
+                if (line < symbols[reel].Count)
+                {
+                    if (symbols[reel][line] == EMTPY_ID)
+                        message += " ";
+                    else
+                        message += symbolsNames[symbols[reel][line]];
+
+                    message += "\t";
+                }
+            }
+
+            reel++;
+            message += "\n";
+        }
+
+        message += "========================================\n";
+
+        Debug.Log(message);
+    }
+}
