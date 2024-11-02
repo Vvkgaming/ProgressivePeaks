@@ -31,24 +31,22 @@ namespace MathSim23
                 details.awHit.Add(0);
             }
         }
-
-        public void AdditionaWildData(int tumbleNo,int awCount)
+        public string GetScatterDetails(double sample)
         {
-            details.awHit[tumbleNo]++;
-            details.awTotal[tumbleNo] += awCount;
-        }
-
-        public double GetAWAvg(int tumble)
-        {
-            return (double)details.awTotal[tumble] / details.awHit[tumble];
+            string scStr = "";
+            for (int k = 0; k < details.scatterCounts.Count; k++)
+            {
+                scStr += ((double)details.scatterCounts[k] / sample).ToString("0.000") + "    ";
+            }
+            return scStr;   
         }
         public void AddReelData(double win, int scatterCount = 0)
         {
             details.hitCount++;
-            if (scatterCount >= 3)
+            if (scatterCount >= 4)
             {
-                scatterCount = Math.Min(scatterCount, 5);
-                details.scatterCounts[scatterCount - 3]++;
+                scatterCount = Math.Min(scatterCount, 6);
+                details.scatterCounts[scatterCount - 4]++;
             }
             if (win > 0)
             {

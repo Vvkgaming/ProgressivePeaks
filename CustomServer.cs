@@ -33,10 +33,10 @@ namespace MathSim23
         public List<List<int>> multiplierWeightsBG = new List<List<int>>();
         public List<List<int>> multiplierWeightsFG = new List<List<int>>();
         public List<List<int>> freeReelSelectionWeights = new List<List<int>>();
-        public List<int> baseReelSelectionWeights=new List<int>();
+        public List<int> baseReelSelectionWeights = new List<int>();
         public double mulFgHit = 0, mulBgHit = 0;
 
-        public List<double> fsThreshold=new List<double>();
+        public List<double> fsThreshold = new List<double>();
         //Keep it private to make sure in drived class we can have more dependecnies variable dep.
         private CustomServerDI dep;//This dependecey we can create as per our requirement in Drived class 
         protected int slotHeight = 0;
@@ -260,7 +260,7 @@ namespace MathSim23
                     freeReelSelectionWeights[i].Add(Convert.ToInt32(values[j + 1, 1]));
             }
 
-                if (dep.PAYOUT_HELPER_REQUIRED)
+            if (dep.PAYOUT_HELPER_REQUIRED)
             {
                 payoutDataHelper = new PayoutDataHelper(payoutData);
             }
@@ -463,12 +463,17 @@ namespace MathSim23
 
         protected virtual void AddReelWiseStats(StreamWriter outFile, bool onTerminal, long sampleSize)
         {
+            string scStr = "";
             for (int i = 0; i < reelStats.Count; i++)
             {
+                scStr+= reelStats[i].GetScatterDetails(sampleSize)+"\n";   
                 outFile.WriteLine("Reel {1} {0:p5}", (reelStats[i].details.wins / totalWagers), reelStats[i].name);
                 if (onTerminal)
                     Console.WriteLine("Reel {1} {0:p5}", (reelStats[i].details.wins / totalWagers), reelStats[i].name);
             }
+            outFile.WriteLine("{0:s}", scStr);
+            if (onTerminal)
+                Console.WriteLine("{0:s}", scStr);
         }
 
         protected void AddHistrogram(StreamWriter outFile, long sampleSize)

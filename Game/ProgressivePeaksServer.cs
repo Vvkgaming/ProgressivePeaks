@@ -15,6 +15,11 @@ namespace MathSim23
             fsThreshold = new List<double>() { };// 10, 140
         }
 
+        protected override void InitializeTumbler()
+        {
+            tumbler = new PP_Tumbler(this.numberOfReels, this.slotHeight, this.EMPTY_ID, new List<string>(), this, this.dep);
+        }
+
         public override void ParseXLSX()
         {
             base.ParseXLSX();
@@ -128,11 +133,11 @@ namespace MathSim23
                     wli.win = temp;
                     if (!IsFreeSpins())
                     {
-                        baseDistribution.PushData(wli.dominatingSymbol, (wli.Positions.Length - 1), wli.win);
+                        baseDistribution.PushData(wli.dominatingSymbol, Math.Min(11,(wli.Positions.Length - 1)), wli.win);
                     }
                     else
                     {
-                        freeDistribution.PushData(wli.dominatingSymbol, (wli.Positions.Length - 1), wli.win);
+                        freeDistribution.PushData(wli.dominatingSymbol, Math.Min(11, (wli.Positions.Length - 1)), wli.win);
                     }
                     lineWins.Add(wli);
                 }
@@ -196,8 +201,8 @@ namespace MathSim23
             totalWin = tumbler.GetWins(tumbles);
             totalWinWoCap = totalWin;
             int scattersOnScreen = tumbler.totalScatterCount;
-            if (!IsFreeSpins())
-                scattersOnScreen = GenerateWeightedRandomNumber(null, new List<int>() { 783, 150, 67 }, out log) + 4;
+            //if (!IsFreeSpins())
+            //    scattersOnScreen = GenerateWeightedRandomNumber(null, new List<int>() { 783, 150, 67 }, out log) + 4;
             reelStats[currentReelSet].AddReelData(totalWin, scattersOnScreen);
             double scWin = ComputeScatterWins(scattersOnScreen);
             if (scWin > 0)
@@ -230,17 +235,17 @@ namespace MathSim23
                 basePayhits.PushPay(totalWin - scWin, 1);
                 basePayWoCaphits.PushPay(totalWinWoCap - scWin, 1);
             }
-            if (scattersOnScreen > 2)
-            {
-                if (!IsFreeSpins() && scattersOnScreen > 3)
-                {
-                    InitFreeSpins(scattersOnScreen);
-                    singleFSWins += scWin;
-                    singleFSWinsWoCap += scWin;
-                }
-                else if (IsFreeSpins())
-                    AwardAdditionalFreeSpins(scattersOnScreen);
-            }
+            //if (scattersOnScreen > 2)
+            //{
+            //    if (!IsFreeSpins() && scattersOnScreen > 3)
+            //    {
+            //        InitFreeSpins(scattersOnScreen);
+            //        singleFSWins += scWin;
+            //        singleFSWinsWoCap += scWin;
+            //    }
+            //    else if (IsFreeSpins())
+            //        AwardAdditionalFreeSpins(scattersOnScreen);
+            //}
             if (IsFreeSpins() || initFS)
             {
                 currentFreeSpin++;

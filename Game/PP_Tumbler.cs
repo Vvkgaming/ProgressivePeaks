@@ -165,6 +165,55 @@ namespace MathSim23
             return 0;
         }
 
+        protected override List<List<int>> ComputeTumbleScreenSymbols(List<List<int>> symbols, int[] stopPositions, List<List<int>> reelSet)
+        {
+            List<int> emptySpaces = new List<int>();
+
+            int reel = 0;
+            int line = 0;
+
+            for (reel = 0; reel < symbols.Count; reel++)
+            {
+                emptySpaces.Add(0);
+                for (line = 0; line < symbols[reel].Count; line++)
+                    if (symbols[reel][line] == EMTPY_ID)
+                        emptySpaces[reel]++;
+            }
+
+            List<List<int>> screen = new List<List<int>>();
+            WeightLog log;
+            for (reel = 0; reel < emptySpaces.Count; reel++)
+            {
+                screen.Add(new List<int>());
+
+                int toAdd = emptySpaces[reel];
+
+                while (toAdd > 0)
+                {
+                    toAdd--;
+                    stopPositions[reel]--;
+                    if (stopPositions[reel] < 0)
+                        stopPositions[reel] = reelSet[reel].Count - 1;
+                    int newSymbol = reelSet[reel][stopPositions[reel]];
+                    screen[reel].Add(newSymbol);
+                    if (newSymbol == 1)
+                    {
+                        totalScatterCount++;
+                    }
+
+                    if (newSymbol == 2)
+                    {
+                        server.globalMultiplier++;
+                    }
+                }
+
+                screen[reel].Reverse();
+            }
+
+            return screen;
+        }
+
+
         protected override List<List<int>> MergeTumbleSymbols(List<List<int>> symbols, List<List<int>> into)
         {
             WeightLog log;
