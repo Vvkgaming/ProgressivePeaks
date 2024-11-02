@@ -36,7 +36,7 @@ namespace MathSim23
             string scStr = "";
             for (int k = 0; k < details.scatterCounts.Count; k++)
             {
-                scStr += ((double)details.scatterCounts[k] / sample).ToString("0.000") + "    ";
+                scStr += ((double)details.scatterCounts[k] / sample).ToString("0.000000") + "    ";
             }
             return scStr;   
         }

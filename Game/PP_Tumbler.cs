@@ -227,7 +227,7 @@ namespace MathSim23
                     {
                         if (server.IsFreeSpins())
                         {
-                            multipliers[reel][line] = server.GenerateWeightedRandomNumber(server.multiplierWeightsFG[fgType], server.multiplierWeightsFG[fgType], out log);
+                            multipliers[reel][line] = server.GenerateWeightedRandomNumber(server.multiplierWeightsFG[fgType], server.multiplierWeightsFG[1], out log);
                         }
                         else
                             multipliers[reel][line] = server.GenerateWeightedRandomNumber(server.multiplierWeightsBG[0], server.multiplierWeightsBG[1], out log);

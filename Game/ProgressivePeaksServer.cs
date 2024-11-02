@@ -70,6 +70,7 @@ namespace MathSim23
             StreamWriter outFile = new StreamWriter(dep.TXTFILE + dep.GAME_NAME + ".txt");
             AddBasicStats(outFile, sampleSize);
             outFile.WriteLine();
+            DebugAndWriteStats("Retrigger Odds " + (totalfsSpins / additionalFS), outFile);
             AddReelWiseStats(outFile, true, sampleSize);
             outFile.WriteLine();
             DebugAndWriteStats("Avg. Tumbling in BG " + (baseTumblingCount / baseTumblingTriggerCount).ToString("0.00"), outFile);
@@ -133,7 +134,7 @@ namespace MathSim23
                     wli.win = temp;
                     if (!IsFreeSpins())
                     {
-                        baseDistribution.PushData(wli.dominatingSymbol, Math.Min(11,(wli.Positions.Length - 1)), wli.win);
+                        baseDistribution.PushData(wli.dominatingSymbol, Math.Min(11, (wli.Positions.Length - 1)), wli.win);
                     }
                     else
                     {
@@ -176,13 +177,12 @@ namespace MathSim23
                 ChangeReelSet(GenerateWeightedRandomNumber(null, baseReelSelectionWeights, out log));
             else
             {
-                int index = GetFSSelectionIndex(fsThreshold);
-                ChangeReelSet(GenerateWeightedRandomNumber(null, freeReelSelectionWeights[index], out log) + 3);
+                ChangeReelSet(3);
             }
             GenerateStopPositions();
             screenSymbols = ComputeScreenSymbols(currentReelSymbols);
-            if (randomLogRequired)
-                dep.PUSH_REEL_SETS(log);
+            //if (randomLogRequired)
+            //    dep.PUSH_REEL_SETS(log);
             tumbles = tumbler.Do(true, reelSetsList[currentReelSet], IsFreeSpins(), 1);
             if (tumbles.Count > 0)
             {
@@ -235,17 +235,17 @@ namespace MathSim23
                 basePayhits.PushPay(totalWin - scWin, 1);
                 basePayWoCaphits.PushPay(totalWinWoCap - scWin, 1);
             }
-            //if (scattersOnScreen > 2)
-            //{
-            //    if (!IsFreeSpins() && scattersOnScreen > 3)
-            //    {
-            //        InitFreeSpins(scattersOnScreen);
-            //        singleFSWins += scWin;
-            //        singleFSWinsWoCap += scWin;
-            //    }
-            //    else if (IsFreeSpins())
-            //        AwardAdditionalFreeSpins(scattersOnScreen);
-            //}
+            if (scattersOnScreen > 2)
+            {
+                if (!IsFreeSpins() && scattersOnScreen > 3)
+                {
+                    InitFreeSpins(scattersOnScreen);
+                    singleFSWins += scWin;
+                    singleFSWinsWoCap += scWin;
+                }
+                else if (IsFreeSpins())
+                    AwardAdditionalFreeSpins(scattersOnScreen);
+            }
             if (IsFreeSpins() || initFS)
             {
                 currentFreeSpin++;
@@ -348,11 +348,16 @@ namespace MathSim23
             additionalFS++;
         }
 
+        public override void PrintPartialRTP(long roundNo, long sampleSize)
+        {
+            Console.WriteLine("{0} of 10: {1:p5}  {2:p5} {3:n5} {4:n0}", roundNo / (sampleSize / 10), TotalPays_All.Mean() / (bet), TotalPays_BGLines.Mean() / (bet), TotalPays_Freespin.Mean() / (bet), capHit);
+        }
+
         protected override void InitFreeSpins(int numberOfScatters)
         {
             initFS = true;
             currentFreeSpin = 0;
-            maxFreeSpins = 10;
+            maxFreeSpins = 10 + (numberOfScatters - 4) * 2;
             freeSpinsCurrentMultiplier = 1;
             freeSpinsTotalMultiplier = 1;
             freeSpinCurrentWin = 0;
