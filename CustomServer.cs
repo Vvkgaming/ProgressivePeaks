@@ -174,7 +174,7 @@ namespace MathSim23
         public PayoutDataHelper payoutDataHelper;
 
         /** Buy Feature Variables**/
-        protected bool isBuyFeatureOn = false;
+        public bool isBuyFeatureOn = false;
         protected int buyFeatureBetMultiplier = 100;
 
         /** Bonus Boost Feature Variables**/
@@ -466,7 +466,7 @@ namespace MathSim23
             string scStr = "";
             for (int i = 0; i < reelStats.Count; i++)
             {
-                scStr+= reelStats[i].GetScatterDetails(sampleSize)+"\n";   
+                scStr += reelStats[i].GetScatterDetails(sampleSize) + "\n";
                 outFile.WriteLine("Reel {1} {0:p5}", (reelStats[i].details.wins / totalWagers), reelStats[i].name);
                 if (onTerminal)
                     Console.WriteLine("Reel {1} {0:p5}", (reelStats[i].details.wins / totalWagers), reelStats[i].name);

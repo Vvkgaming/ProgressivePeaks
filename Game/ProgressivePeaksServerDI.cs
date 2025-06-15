@@ -7,7 +7,7 @@ namespace MathSim23
         {
             get
             {
-                return "ProgressivePeaks_V1.0.xlsx";
+                return "ProgressivePeaks_V2.0.xlsx";
             }
         }
 
@@ -84,7 +84,7 @@ namespace MathSim23
         {
             get
             {
-                return new string[] { "BG1", "BG2", "BG3", "FG1" };
+                return new string[] { "BG1", "BG2", "BG3", "FG1", "BGBuy", "Buy" };
             }
         }
 
@@ -101,6 +101,14 @@ namespace MathSim23
             get
             {
                 return 10000;
+            }
+        }
+
+        public override bool BUY_FEATURE
+        {
+            get
+            {
+                return false;
             }
         }
     }

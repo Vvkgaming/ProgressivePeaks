@@ -40,10 +40,12 @@ namespace MathSim23
                     {
                         if (isFreeSpins)
                         {
-                            multipliers[reel][line] = server.GenerateWeightedRandomNumber(server.multiplierWeightsFG[0], server.multiplierWeightsFG[1], out log);
+                            multipliers[reel][line] = server.GenerateWeightedRandomNumber(server.multiplierWeightsFG[0], server.multiplierWeightsFG[server.isBuyFeatureOn ? 2 : 1], out log);
                         }
                         else
                             multipliers[reel][line] = server.GenerateWeightedRandomNumber(server.multiplierWeightsBG[0], server.multiplierWeightsBG[1], out log);
+                        if (server.randomLogRequired)
+                            dep.ON_MULTIPIER_ADDITION(log);
                     }
                     else
                         multipliers[reel][line] = 0;
@@ -66,6 +68,8 @@ namespace MathSim23
             {
                 if (server.randomLogRequired)
                 {
+                    if (tumbleNo > 0)
+                        dep.CHECKTUMLBE();
                     dep.ADD_DETAILS(server.screenSymbols, server.IsFreeSpins());
                 }
                 //Use for AnyWayPays Tumbling
@@ -182,6 +186,7 @@ namespace MathSim23
 
             List<List<int>> screen = new List<List<int>>();
             WeightLog log;
+            int count = 0;
             for (reel = 0; reel < emptySpaces.Count; reel++)
             {
                 screen.Add(new List<int>());
@@ -196,15 +201,15 @@ namespace MathSim23
                         stopPositions[reel] = reelSet[reel].Count - 1;
                     int newSymbol = reelSet[reel][stopPositions[reel]];
                     screen[reel].Add(newSymbol);
-                    if (newSymbol == 1)
-                    {
-                        totalScatterCount++;
-                    }
+                    //if (newSymbol == 1)
+                    //{
+                    //    totalScatterCount++;
+                    //}
 
-                    if (newSymbol == 2)
-                    {
-                        server.globalMultiplier++;
-                    }
+                    //if (newSymbol == 2)
+                    //{
+                    //    server.globalMultiplier++;
+                    //}
                 }
 
                 screen[reel].Reverse();
@@ -227,10 +232,12 @@ namespace MathSim23
                     {
                         if (server.IsFreeSpins())
                         {
-                            multipliers[reel][line] = server.GenerateWeightedRandomNumber(server.multiplierWeightsFG[fgType], server.multiplierWeightsFG[1], out log);
+                            multipliers[reel][line] = server.GenerateWeightedRandomNumber(server.multiplierWeightsFG[fgType], server.multiplierWeightsFG[server.isBuyFeatureOn ? 2 : 1], out log);
                         }
                         else
                             multipliers[reel][line] = server.GenerateWeightedRandomNumber(server.multiplierWeightsBG[0], server.multiplierWeightsBG[1], out log);
+                        if (server.randomLogRequired)
+                            dep.ONNEXT_MULTIPIER_ADDITION(log);
                     }
                 }
             }

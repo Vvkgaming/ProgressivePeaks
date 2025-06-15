@@ -22,9 +22,7 @@ namespace MathSim23
         public string reelSetWeight;//if no weight then simply assign reelset value
         public double win;
         public StringBuilder screenSymbols;
-        public string mysteryDetails;
-        public int mysteryIndex;
-        public int addedMultiplier;
+        public List<string> multipliers;
     }
 
     public struct SessionLogDetails

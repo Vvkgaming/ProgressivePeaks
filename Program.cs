@@ -26,10 +26,10 @@ namespace MathSim23
                 //TODO need to change Classes name from Game related Classes
                 bool randomLogRequired = false;
                 ProgressivePeaksServerDI dep = new ProgressivePeaksServerDI();
-                RandomLogManager rndManager = null;
+                PP_RandomLogManager rndManager = null;
                 if (randomLogRequired)
                 {
-                    rndManager = new RandomLogManager(dep);
+                    rndManager = new PP_RandomLogManager(dep);
                     rndManager.Initialization();
                 }
                 ProgressivePeaksServer server = new ProgressivePeaksServer(dep);

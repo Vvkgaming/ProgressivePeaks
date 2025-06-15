@@ -9,6 +9,8 @@ namespace MathSim23
     public class ProgressivePeaksServer : TumblingScatterPayServer
     {
         private ProgressivePeaksServerDI dep;
+        private List<List<int>> buyData = new List<List<int>>();
+        private List<int> buyWeights = new List<int>();
         public ProgressivePeaksServer(ProgressivePeaksServerDI dep) : base(dep)
         {
             this.dep = dep;
@@ -61,6 +63,25 @@ namespace MathSim23
                 {
                     multiplierWeightsFG[i].Add(Convert.ToInt32(values[j + 1, i + 1]));
                 }
+            }
+
+            range = xlApp.get_Range("BuyWeights");
+            values = (object[,])range.Value2;
+            for (int i = 0; i < values.GetLength(0); i++)
+            {
+                buyWeights.Add(Convert.ToInt32(values[i + 1, 1]));
+            }
+
+
+            range = xlApp.get_Range("BuyPatterns");
+            values = (object[,])range.Value2;
+            int vertical = values.GetLength(0);
+            int horizontal = values.GetLength(1);
+            for (int i = 0; i < vertical; i++)
+            {
+                buyData.Add(new List<int>());
+                for (int j = 0; j < horizontal; j++)
+                    buyData[buyData.Count - 1].Add(Convert.ToInt32(values[i + 1, j + 1]));
             }
         }
 
@@ -173,14 +194,38 @@ namespace MathSim23
             }
             WeightLog log;
             //isFsMultLimitReached = globalMultiplier >= 15;
-            if (!IsFreeSpins())
-                ChangeReelSet(GenerateWeightedRandomNumber(null, baseReelSelectionWeights, out log));
+            if (isBonusBoostOn)
+            {
+                isBonusBoostOn = false;
+                ChangeReelSet(4);
+                GenerateStopPositions();
+                screenSymbols = ComputeScreenSymbols(currentReelSymbols);
+                List<int> fgPattern = buyData[GenerateWeightedRandomNumber(null, buyWeights, out log)];
+                for (int i = 0; i < numberOfReels; i++)
+                {
+                    if (fgPattern[i] == 1)
+                    {
+                        int rndHgt = rnd.Next(1, slotHeight);
+                        screenSymbols[i][rndHgt] = 1;
+                    }
+                }
+            }
             else
             {
-                ChangeReelSet(3);
+                if (!IsFreeSpins())
+                {
+                    ChangeReelSet(GenerateWeightedRandomNumber(null, baseReelSelectionWeights, out log));
+                    if (randomLogRequired)
+                        dep.PUSH_REEL_SETS(log);
+                }
+                else
+                {
+                    ChangeReelSet(isBuyFeatureOn ? 5 : 3);
+                }
+                GenerateStopPositions();
+                screenSymbols = ComputeScreenSymbols(currentReelSymbols);
             }
-            GenerateStopPositions();
-            screenSymbols = ComputeScreenSymbols(currentReelSymbols);
+
             //if (randomLogRequired)
             //    dep.PUSH_REEL_SETS(log);
             tumbles = tumbler.Do(true, reelSetsList[currentReelSet], IsFreeSpins(), 1);
@@ -204,16 +249,16 @@ namespace MathSim23
             //if (!IsFreeSpins())
             //    scattersOnScreen = GenerateWeightedRandomNumber(null, new List<int>() { 783, 150, 67 }, out log) + 4;
             reelStats[currentReelSet].AddReelData(totalWin, scattersOnScreen);
-            double scWin = ComputeScatterWins(scattersOnScreen);
+            double scWin = ComputeScatterWins(scattersOnScreen > 6 ? 6 : scattersOnScreen);
             if (scWin > 0)
             {
                 if (!IsFreeSpins())
                 {
-                    baseDistribution.PushData(1, scattersOnScreen - 1, scWin);
+                    baseDistribution.PushData(1, Math.Min(scattersOnScreen - 1,6), scWin);
                 }
                 else
                 {
-                    freeDistribution.PushData(1, scattersOnScreen - 1, scWin);
+                    freeDistribution.PushData(1, Math.Min(scattersOnScreen - 1, 6), scWin);
                 }
             }
             totalSCWins += scWin;

@@ -49,6 +49,7 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Game\PP_RandomLogManager.cs" />
     <Compile Include="Game\PP_Tumbler.cs" />
     <Compile Include="Game\ProgressivePeaksServer.cs" />
     <Compile Include="Game\ProgressivePeaksServerDI.cs" />
@@ -89,6 +90,7 @@
     <None Include="packages.config" />
     <None Include="ProgressivePeaks.xlsx" />
     <None Include="ProgressivePeaks_V1.0.xlsx" />
+    <None Include="ProgressivePeaks_V2.0.xlsx" />
   </ItemGroup>
   <ItemGroup>
     <Content Include=".gitignore" />
