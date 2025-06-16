@@ -91,6 +91,7 @@
     <None Include="ProgressivePeaks.xlsx" />
     <None Include="ProgressivePeaks_V1.0.xlsx" />
     <None Include="ProgressivePeaks_V2.0.xlsx" />
+    <None Include="ProgressivePeaks_V3.0.xlsx" />
   </ItemGroup>
   <ItemGroup>
     <Content Include=".gitignore" />

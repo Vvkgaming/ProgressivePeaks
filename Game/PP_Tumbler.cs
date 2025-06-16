@@ -102,7 +102,7 @@ namespace MathSim23
             {
                 for (int line = 0; line < slotHeight; line++)
                 {
-                    if (line > 0 || (line == 0 && reel < tumbles.Count))
+                    if (line > 0 || (line == 0 && reel < unlockReels))
                     {
                         if (server.screenSymbols[reel][line] == 1)//TODO check Here
                         {
